@@ -37,18 +37,18 @@ Venteliste/kapasitetstak, matpreferanser, strukturert program per møte, OAuth-i
 
 ## 3. Arkitektur
 
-| Lag | Valg |
-|---|---|
-| Frontend + server | SvelteKit (`adapter-cloudflare`), Svelte 5, TypeScript |
-| Styling | Tailwind CSS v4, temaer som CSS custom properties |
-| Database / auth / storage | Supabase Free (Postgres, Auth med magic link, Storage), EU-region |
-| E-post | Scaleway Transactional Email (også som SMTP for Supabase Auth); Resend som alternativ |
-| Hosting / DNS | Cloudflare Workers + Cloudflare DNS |
-| Planlagte jobber | Cloudflare Cron Triggers |
-| Backup-lagring | Cloudflare R2 |
-| Rik tekst | Tiptap |
-| Overvåkning | Sentry (feil + cron-monitor) |
-| CI/CD | GitHub Actions |
+| Lag                       | Valg                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Frontend + server         | SvelteKit (`adapter-cloudflare`), Svelte 5, TypeScript                                |
+| Styling                   | Tailwind CSS v4, temaer som CSS custom properties                                     |
+| Database / auth / storage | Supabase Free (Postgres, Auth med magic link, Storage), EU-region                     |
+| E-post                    | Scaleway Transactional Email (også som SMTP for Supabase Auth); Resend som alternativ |
+| Hosting / DNS             | Cloudflare Workers + Cloudflare DNS                                                   |
+| Planlagte jobber          | Cloudflare Cron Triggers                                                              |
+| Backup-lagring            | Cloudflare R2                                                                         |
+| Rik tekst                 | Tiptap                                                                                |
+| Overvåkning               | Sentry (feil + cron-monitor)                                                          |
+| CI/CD                     | GitHub Actions                                                                        |
 
 All forretningslogikk ligger i SvelteKit-serverruter (én kodebase, ett språk). Supabase brukes som database/auth, ikke som funksjonsplattform.
 
@@ -61,24 +61,31 @@ All forretningslogikk ligger i SvelteKit-serverruter (én kodebase, ett språk).
 Alle tabeller har RLS aktivert.
 
 ### `forums`
+
 `id`, `slug` (unik, f.eks. `ksuitf`), `name`, `description`, `logo_path`, `theme` (`kystlys` | `terminal`), `accent_color` (nullable, hex), `sender_name`, `reply_to`, `is_active`, `created_at`.
 
 ### `profiles`
+
 `id` (= `auth.users.id`), `email` (unik), `name`, `company` (nullable), `created_at`.
 
 ### `forum_memberships`
+
 `forum_id`, `profile_id`, `role` (`member` | `organizer` | `owner`), `status` (`pending` | `subscribed` | `unsubscribed`), `status_reason` (nullable: `user`, `hard_bounce`, `complaint`), `consent_at`, `source` (`signup` | `qr` | `meetup` | `csv-import` | …), `created_at`. PK (`forum_id`, `profile_id`).
 
 ### `events`
+
 `id`, `forum_id`, `slug`, `title`, `starts_at`, `ends_at`, `venue_name`, `venue_address`, `map_url`, `description_json` (Tiptap JSON), `status` (`draft` | `published` | `cancelled`), `is_historical` (bool), `manual_attendee_count` (int, nullable), `invitation_sent_at`, `reminder_sent_at`, `created_at`. Unik (`forum_id`, `slug`).
 
 ### `rsvps`
+
 `id`, `event_id`, `profile_id` (nullable, `ON DELETE SET NULL`), `response` (`going` | `not_going`), `responded_at`. Unik (`event_id`, `profile_id`) `WHERE profile_id IS NOT NULL`.
 
 ### `email_log`
+
 `id`, `forum_id`, `event_id` (nullable), `profile_id` (nullable, `ON DELETE SET NULL`), `recipient_email` (nullable — nulles ved sletting), `kind` (`invitation` | `reminder` | `cancellation` | `confirm_subscription` | `deletion_receipt`), `provider_message_id`, `status` (`queued` | `sent` | `delivered` | `bounced` | `complained` | `failed`), `created_at`, `updated_at`. Unik (`event_id`, `profile_id`, `kind`) der `event_id` og `profile_id` ikke er NULL (idempotens).
 
 ### Antall deltakere
+
 - Ikke-historiske møter: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader).
 - Historiske møter: `manual_attendee_count`.
 
@@ -95,6 +102,7 @@ E-postlenker (påmelding til møte, avmelding fra forum, slett meg) bærer en HM
 ## 6. Sider og flyt
 
 ### Offentlig
+
 - `/` — portal: kommende møter på tvers av forum (merket med forumets aksentfarge), forumliste.
 - `/[forum]` — forumside: beskrivelse, kommende og tidligere møter (med deltakerantall), påmeldingsboks.
 - `/[forum]/bli-med` — delbar påmeldingsside; leser `?kilde=` til `source`.
@@ -103,22 +111,26 @@ E-postlenker (påmelding til møte, avmelding fra forum, slett meg) bærer en HM
 - `/personvern` — personvernerklæring.
 
 ### Påmelding til forum (dobbel opt-in)
+
 Skjema (e-post, navn, samtykke) → membership `pending` → bekreftelses-e-post → klikk + bekreft → `subscribed`, `consent_at` settes. Beskyttet med Cloudflare Turnstile og rate limiting per IP og e-post.
 
 ### Én bruker, mange forum
+
 Én profil (én e-postadresse) kan være medlem av vilkårlig mange forum via `forum_memberships`. Det skal være enkelt å melde seg inn i flere:
 
 - **Innlogget bruker** på `/[forum]` eller `/[forum]/bli-med`: knappen «Følg {forum}» melder inn med ett klikk. E-postadressen er allerede verifisert, så ingen ny bekreftelses-e-post; `consent_at` og `source` lagres per forum.
 - **Ikke innlogget, men kjent e-post:** skjemaet er det samme. Dersom profilen finnes, sendes én e-post med lenke som både bekrefter medlemskapet og logger inn (ingen ny profil, navn beholdes). Svaret på skjermen er det samme uansett om e-posten er kjent eller ikke (avslører ikke hvem som er medlem).
 - **Etter bekreftelse av første forum:** bekreftelsessiden viser «Andre forum på MøtOpp» med avkrysning for å følge flere med én gang.
-- **`/meg`:** viser *alle* aktive forum med bryter «Følger / Følger ikke», ikke bare de man allerede er medlem av.
+- **`/meg`:** viser _alle_ aktive forum med bryter «Følger / Følger ikke», ikke bare de man allerede er medlem av.
 - **E-post-footer:** lenke «Se andre forum på MøtOpp» (til portalen).
 - Samtykke registreres alltid per forum — innmelding i ett forum gir aldri automatisk invitasjoner fra et annet.
 
 ### Medlemsside `/meg` (magic link)
+
 Profil, bryter for alle forum (følg/slutt å følge), mine påmeldinger, **Last ned mine data** (JSON), **Slett profilen min**.
 
 ### Administrasjon `/admin/[forum]` (rolle `organizer`/`owner`)
+
 - **Møter:** opprett/rediger med Tiptap og e-postforhåndsvisning; publiser; send testmail til meg selv; **Send invitasjon** (eksplisitt handling, ikke automatisk ved publisering); avlys (sender avlysning til påmeldte); registrer historiske møter (sender aldri e-post).
 - **Deltakere:** liste per møte, antall, CSV-eksport (anonymiserte rader vises som «Slettet bruker»).
 - **Medlemmer:** liste, CSV-import (→ `pending` + bekreftelses-e-post), tildel arrangørrolle, leveransestatistikk.
@@ -127,6 +139,7 @@ Profil, bryter for alle forum (følg/slutt å følge), mine påmeldinger, **Last
 - **Forum-innstillinger:** tema, aksentfarge, logo, avsendernavn — med live forhåndsvisning av forumside og invitasjon.
 
 ### Planlagt jobb
+
 Cloudflare Cron Trigger hver time → `scheduled`-handler i Workeren, som kjører påminnelsesjobben (samme logikk eksponeres også som `POST /api/cron/reminders`, autentisert med delt hemmelighet, for manuell kjøring/test). Sender påminnelse til påmeldte for møter som starter om 20–28 timer og har `reminder_sent_at IS NULL`.
 
 Jobben gjør alltid minst ett databasekall, slik at Supabase Free-prosjektet ikke regnes som inaktivt og settes på pause.
@@ -187,6 +200,7 @@ Meetup utleverer ikke e-post; medlemmer må registrere seg selv.
 **Funksjoner:** `bli-med`-side med kildesporing, QR-visning, overgangsstatistikk, manuell registrering av historiske møter med deltakertall, CSV-import med bekreftelse (for forum som har egne samtykkebaserte lister).
 
 **Prosess:**
+
 1. Mykstart: opprett KSU IT-Forum, legg inn utvalgte historiske møter.
 2. Første møte publiseres på MøtOpp og på Meetup med teksten «Påmelding skjer på motopp.no». Melding til alle Meetup-medlemmer med lenke (`kilde=meetup`).
 3. Overgangsperiode (~3 møter): påmelding kun på MøtOpp; QR-kode vises på hvert møte.

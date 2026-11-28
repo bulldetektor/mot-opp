@@ -36,20 +36,20 @@
 
 ## Filstruktur
 
-| Fil | Ansvar |
-|---|---|
-| `package.json`, `pnpm-lock.yaml`, `svelte.config.js`, `vite.config.ts`, `tsconfig.json`, `wrangler.jsonc`, `playwright.config.ts`, `.prettierrc`, `eslint.config.js` | Fra `sv create`/`sv add`, justert |
-| `src/app.html` | `lang="nb"`, `color-scheme` |
-| `src/app.css` | Tailwind-import, `@theme inline`-mapping til tokens, import av Kystlys |
-| `src/shared/theme/kystlys.css` | Kystlys-tokens |
-| `src/shared/config.ts` (+ `config.test.ts`) | `parseSiteUrl` |
-| `src/shared/ui/SiteShell.svelte` | Topp, `main`, bunn |
-| `src/features/landing/LandingPage.svelte`, `index.ts` | Landingsside-slice |
-| `src/routes/+layout.svelte`, `+page.svelte`, `+error.svelte` | Tynne ruter |
-| `src/shared/architecture.test.ts` | Tester slice-grensene via ESLint |
-| `e2e/landing.spec.ts` | Akseptansetester for siden |
-| `.github/workflows/ci.yml` | CI + deploy |
-| `.env.example`, `README.md` | Oppsett |
+| Fil                                                                                                                                                                  | Ansvar                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `package.json`, `pnpm-lock.yaml`, `svelte.config.js`, `vite.config.ts`, `tsconfig.json`, `wrangler.jsonc`, `playwright.config.ts`, `.prettierrc`, `eslint.config.js` | Fra `sv create`/`sv add`, justert                                      |
+| `src/app.html`                                                                                                                                                       | `lang="nb"`, `color-scheme`                                            |
+| `src/app.css`                                                                                                                                                        | Tailwind-import, `@theme inline`-mapping til tokens, import av Kystlys |
+| `src/shared/theme/kystlys.css`                                                                                                                                       | Kystlys-tokens                                                         |
+| `src/shared/config.ts` (+ `config.test.ts`)                                                                                                                          | `parseSiteUrl`                                                         |
+| `src/shared/ui/SiteShell.svelte`                                                                                                                                     | Topp, `main`, bunn                                                     |
+| `src/features/landing/LandingPage.svelte`, `index.ts`                                                                                                                | Landingsside-slice                                                     |
+| `src/routes/+layout.svelte`, `+page.svelte`, `+error.svelte`                                                                                                         | Tynne ruter                                                            |
+| `src/shared/architecture.test.ts`                                                                                                                                    | Tester slice-grensene via ESLint                                       |
+| `e2e/landing.spec.ts`                                                                                                                                                | Akseptansetester for siden                                             |
+| `.github/workflows/ci.yml`                                                                                                                                           | CI + deploy                                                            |
+| `.env.example`, `README.md`                                                                                                                                          | Oppsett                                                                |
 
 ---
 
@@ -58,12 +58,13 @@
 **Files:** alt i første rad i filstrukturen + `src/routes/+page.svelte` (midlertidig fra malen).
 
 **Interfaces:**
+
 - Produces: alias `$features` → `src/features`, `$shared` → `src/shared`; skript `dev`, `build`, `preview`, `check`, `lint`, `format`, `test` (= `vitest run`), `test:e2e` (= `playwright test`).
 
 - [ ] **Step 1:** `git switch -c step-0-skeleton`
 - [ ] **Step 2:** Scaffold i eksisterende repo-rot (ikke-tom mappe):
-  `pnpm dlx sv@1.7.1 create . --template minimal --types ts --no-dir-check --add prettier eslint vitest="usages:unit" playwright="demo:no" tailwindcss sveltekit-adapter="adapter:cloudflare+cfTarget:workers" --install pnpm`
-  Hvis add-on-syntaksen avvises: kjør `sv create` uten `--add`, deretter `pnpm dlx sv@1.7.1 add …` interaktivt med samme valg. Sjekk etterpå at `docs/`, `CLAUDE.md`, `AGENTS.md` og `.wolf/` er urørt (`git status`).
+      `pnpm dlx sv@1.7.1 create . --template minimal --types ts --no-dir-check --add prettier eslint vitest="usages:unit" playwright="demo:no" tailwindcss sveltekit-adapter="adapter:cloudflare+cfTarget:workers" --install pnpm`
+      Hvis add-on-syntaksen avvises: kjør `sv create` uten `--add`, deretter `pnpm dlx sv@1.7.1 add …` interaktivt med samme valg. Sjekk etterpå at `docs/`, `CLAUDE.md`, `AGENTS.md` og `.wolf/` er urørt (`git status`).
 - [ ] **Step 3:** Legg til alias i `svelte.config.js` (`kit.alias`), `"engines": { "node": ">=26" }` og `"packageManager"` i `package.json`. `wrangler.jsonc`: `name: "motopp"`, `compatibility_flags: ["nodejs_compat"]`, `compatibility_date` = dagens dato.
 - [ ] **Step 4:** Verifiser: `pnpm check` (0 feil), `pnpm build` (OK), `pnpm wrangler dev` svarer 200 på `/`.
 - [ ] **Step 5:** Commit: `chore: scaffold SvelteKit with Cloudflare, Tailwind, Vitest, Playwright`
@@ -71,10 +72,12 @@
 ### Task 2: Kystlys-tema og landingsside-slice
 
 **Files:**
+
 - Create: `src/shared/theme/kystlys.css`, `src/shared/ui/SiteShell.svelte`, `src/features/landing/LandingPage.svelte`, `src/features/landing/index.ts`, `src/routes/+error.svelte`, `e2e/landing.spec.ts`
 - Modify: `src/app.html`, `src/app.css`, `src/routes/+layout.svelte`, `src/routes/+page.svelte`
 
 **Interfaces:**
+
 - Produces: `export { default as LandingPage } from './LandingPage.svelte'` i `$features/landing`; `SiteShell` (default export, tar `children` snippet) i `$shared/ui/SiteShell.svelte`. Tailwind-klasser `bg-bg`, `bg-surface`, `text-ink`, `text-muted`, `text-accent`, `bg-accent`, `text-on-accent`, `border-line`, `font-title`, `font-body`, `rounded-card`.
 
 - [ ] **Step 1: Skriv e2e-testene** i `e2e/landing.spec.ts`:
@@ -86,14 +89,18 @@ test('home page shows MøtOpp in Norwegian', async ({ page }) => {
 	await expect(page).toHaveTitle('MøtOpp');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('MøtOpp');
 	await expect(page.getByRole('heading', { name: 'KSU IT-Forum' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Se møter på Meetup' }))
-		.toHaveAttribute('href', 'https://www.meetup.com/ksuitf/');
+	await expect(page.getByRole('link', { name: 'Se møter på Meetup' })).toHaveAttribute(
+		'href',
+		'https://www.meetup.com/ksuitf/'
+	);
 });
 
 test('no horizontal scroll on mobile', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 800 });
 	await page.goto('/');
-	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - window.innerWidth
+	);
 	expect(overflow).toBeLessThanOrEqual(0);
 });
 
@@ -124,6 +131,7 @@ test('unknown page returns Norwegian 404', async ({ page }) => {
 **Files:** Create `src/shared/config.ts`, `src/shared/config.test.ts`; Modify `.env.example` (`PUBLIC_SITE_URL=http://localhost:5173`).
 
 **Interfaces:**
+
 - Produces: `parseSiteUrl(raw: string | undefined): string` — returnerer origin uten avsluttende `/`; kaster `Error` med melding som inneholder `PUBLIC_SITE_URL` hvis tom eller ikke http(s)-URL. `siteUrl(): string` leser `env.PUBLIC_SITE_URL` fra `$env/dynamic/public` og kaller `parseSiteUrl`. (Brukes fra steg 2 for `.ics`/lenker; ingen bruker i steg 0 utover testen.)
 
 - [ ] **Step 1: Test**
@@ -148,20 +156,31 @@ expect(() => parseSiteUrl('ftp://motopp.no')).toThrow(/PUBLIC_SITE_URL/);
 **Files:** Modify `eslint.config.js`, `package.json` (dev-avhengighet `eslint-plugin-boundaries@7`); Create `src/shared/architecture.test.ts`.
 
 **Interfaces:**
+
 - Produces: element-typer `routes` (`src/routes/**`), `feature` (`src/features/*`, fanger slice-navn), `shared` (`src/shared/**`). Regler: `routes` → `feature` (kun `index.ts`) + `shared`; `feature` → samme slice fritt, annen slice kun `index.ts`, + `shared`; `shared` → kun `shared`. Alias `$features`/`$shared` må løses (settings for import-resolver mot `tsconfig`/`svelte.config` alias, eller `boundaries/elements` med mønster på aliasene).
 
 - [ ] **Step 1: Test** i `architecture.test.ts` med `new ESLint({ cwd })` og `lintText(code, { filePath })`:
 
 ```ts
 // tillatt
-expect(await errors(`import { LandingPage } from '$features/landing';`, 'src/routes/+page.ts')).toEqual([]);
-expect(await errors(`import { parseSiteUrl } from '$shared/config';`, 'src/features/landing/x.ts')).toEqual([]);
+expect(
+	await errors(`import { LandingPage } from '$features/landing';`, 'src/routes/+page.ts')
+).toEqual([]);
+expect(
+	await errors(`import { parseSiteUrl } from '$shared/config';`, 'src/features/landing/x.ts')
+).toEqual([]);
 // forbudt: dyp import i annen slice
-expect(await errors(`import X from '$features/landing/LandingPage.svelte';`, 'src/features/other/x.ts')).not.toEqual([]);
+expect(
+	await errors(`import X from '$features/landing/LandingPage.svelte';`, 'src/features/other/x.ts')
+).not.toEqual([]);
 // forbudt: shared → features
-expect(await errors(`import { LandingPage } from '$features/landing';`, 'src/shared/x.ts')).not.toEqual([]);
+expect(
+	await errors(`import { LandingPage } from '$features/landing';`, 'src/shared/x.ts')
+).not.toEqual([]);
 ```
-  (`errors` = hjelper som returnerer `ruleId` for meldinger fra `boundaries/*`. Fiktiv slice `other` trenger en fil på disk for oppløsning: lag `src/features/other` i en temp-fixture eller bruk `src/features/landing` som mål fra en `filePath` i en ikke-eksisterende slice — velg det som gjør at resolveren finner målet.)
+
+(`errors` = hjelper som returnerer `ruleId` for meldinger fra `boundaries/*`. Fiktiv slice `other` trenger en fil på disk for oppløsning: lag `src/features/other` i en temp-fixture eller bruk `src/features/landing` som mål fra en `filePath` i en ikke-eksisterende slice — velg det som gjør at resolveren finner målet.)
+
 - [ ] **Step 2:** `pnpm test src/shared/architecture.test.ts` → FAIL (ingen regler ennå). Bekreft mot `eslint-plugin-boundaries` sin dokumentasjon for v7 hvilken regel som håndterer entry-point (`boundaries/entry-point` / `boundaries/element-types` eller nyere `boundaries/dependencies`).
 - [ ] **Step 3:** Konfigurer regler i `eslint.config.js` (gjelder `.ts` og `.svelte`).
 - [ ] **Step 4:** `pnpm test` og `pnpm lint` → PASS (eksisterende kode bryter ingen regler).

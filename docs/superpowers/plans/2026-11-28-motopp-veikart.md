@@ -59,22 +59,22 @@ Dette passer med den stegvise leveransen: hvert steg i tabellen under legger til
 
 ## Stegene
 
-| # | Steg | Demo når steget er ferdig | Nye slicer (`src/features/`) | Spes. |
-|---|---|---|---|---|
-| 0 | **Skjelett + landingsside** | En enkel MøtOpp-landingsside ligger ute på Cloudflare; CI kjører lint, typesjekk, tester og deploy | `landing` | §3, §9, §15 |
-| 1 | **Forum fra database** | `/` lister forum fra Supabase; `/ksuitf` viser forumsiden. KSU IT-Forum opprettes via seed | `list-forums`, `view-forum` | §4 `forums`, §6 |
-| 2 | **Møter (lesevisning)** | Forumsiden viser kommende/tidligere møter; møteside med tid/sted og rik tekst; `.ics` per møte og `calendar.ics` | `view-event`, `list-events`, `calendar-feed` | §4 `events`, §6, §7 |
-| 3 | **E-postavklaring + innlogging** | Leverandør konkludert (Scaleway-spike); logg inn med magic link; `/meg` viser og redigerer profil | `sign-in`, `edit-profile` (+ `shared/email`) | §16.0, §8, §4 `profiles` |
-| 4 | **Bli med i forum** | Skjema → bekreftelses-e-post (Mailpit) → bekreft → `subscribed`. «Følg»-knapp for innloggede, brytere på `/meg`, avmelding, `bli-med?kilde=` | `join-forum`, `confirm-membership`, `follow-forum`, `unsubscribe` (+ `shared/tokens`) | §4, §5, §6 |
-| 5 | **Admin: møter** | Arrangør oppretter, redigerer (Tiptap, bilder), publiserer og registrerer historiske møter i `/admin/[forum]` | `edit-event`, `publish-event`, `record-historical-event` | §6 admin, §7 |
-| 6 | **Påmelding til møte** | Innlogget medlem melder seg på/av på møtesiden; deltakerantall vises; arrangør ser deltakerliste og CSV-eksport; «mine påmeldinger» på `/meg` | `rsvp`, `list-attendees`, `my-rsvps` | §4 `rsvps` |
-| 7 | **Invitasjoner** | Forhåndsvisning + testmail; «Send invitasjon» til alle `subscribed`; påmelding med ett klikk fra e-post (signert lenke); `List-Unsubscribe` | `send-invitation`, `rsvp-by-link` | §5, §8 |
-| 8 | **Leveransestatus** | Webhook oppdaterer `email_log`; hard bounce/klage → avmeldt; statistikk og «send på nytt» i admin | `email-webhook`, `delivery-stats`, `resend-failed` | §8 webhooks |
-| 9 | **Påminnelser + avlysning** | Cron Trigger sender påminnelse 20–28 t før; avlysning sender e-post til påmeldte | `send-reminders`, `cancel-event` | §6 planlagt jobb |
-| 10 | **Temaer + forum-innstillinger** | Terminal-tema; aksentfarge med kontrastvalidering; logo; innstillingsside med live forhåndsvisning | `forum-settings` (+ `shared/theme`) | §9 |
-| 11 | **GDPR** | Last ned mine data; slett profil (sletting + anonymisering + kvittering); slettelenke i e-post; `/personvern` | `export-my-data`, `delete-profile`, `privacy-policy` | §10 |
-| 12 | **Overgangsverktøy** | QR-visning, CSV-import av medlemmer, medlemsliste/roller, overgangsstatistikk per kilde | `qr-display`, `import-members`, `manage-members`, `transition-stats` | §11 |
-| 13 | **Drift + lansering** | Sentry + cron-monitor, nattlig `pg_dump` til R2 (restore testet), staging, DMARC, databehandleravtaler, manuell sjekk i Gmail/Outlook | — (infrastruktur) | §12, §15 |
+| #   | Steg                             | Demo når steget er ferdig                                                                                                                     | Nye slicer (`src/features/`)                                                          | Spes.                    |
+| --- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
+| 0   | **Skjelett + landingsside**      | En enkel MøtOpp-landingsside ligger ute på Cloudflare; CI kjører lint, typesjekk, tester og deploy                                            | `landing`                                                                             | §3, §9, §15              |
+| 1   | **Forum fra database**           | `/` lister forum fra Supabase; `/ksuitf` viser forumsiden. KSU IT-Forum opprettes via seed                                                    | `list-forums`, `view-forum`                                                           | §4 `forums`, §6          |
+| 2   | **Møter (lesevisning)**          | Forumsiden viser kommende/tidligere møter; møteside med tid/sted og rik tekst; `.ics` per møte og `calendar.ics`                              | `view-event`, `list-events`, `calendar-feed`                                          | §4 `events`, §6, §7      |
+| 3   | **E-postavklaring + innlogging** | Leverandør konkludert (Scaleway-spike); logg inn med magic link; `/meg` viser og redigerer profil                                             | `sign-in`, `edit-profile` (+ `shared/email`)                                          | §16.0, §8, §4 `profiles` |
+| 4   | **Bli med i forum**              | Skjema → bekreftelses-e-post (Mailpit) → bekreft → `subscribed`. «Følg»-knapp for innloggede, brytere på `/meg`, avmelding, `bli-med?kilde=`  | `join-forum`, `confirm-membership`, `follow-forum`, `unsubscribe` (+ `shared/tokens`) | §4, §5, §6               |
+| 5   | **Admin: møter**                 | Arrangør oppretter, redigerer (Tiptap, bilder), publiserer og registrerer historiske møter i `/admin/[forum]`                                 | `edit-event`, `publish-event`, `record-historical-event`                              | §6 admin, §7             |
+| 6   | **Påmelding til møte**           | Innlogget medlem melder seg på/av på møtesiden; deltakerantall vises; arrangør ser deltakerliste og CSV-eksport; «mine påmeldinger» på `/meg` | `rsvp`, `list-attendees`, `my-rsvps`                                                  | §4 `rsvps`               |
+| 7   | **Invitasjoner**                 | Forhåndsvisning + testmail; «Send invitasjon» til alle `subscribed`; påmelding med ett klikk fra e-post (signert lenke); `List-Unsubscribe`   | `send-invitation`, `rsvp-by-link`                                                     | §5, §8                   |
+| 8   | **Leveransestatus**              | Webhook oppdaterer `email_log`; hard bounce/klage → avmeldt; statistikk og «send på nytt» i admin                                             | `email-webhook`, `delivery-stats`, `resend-failed`                                    | §8 webhooks              |
+| 9   | **Påminnelser + avlysning**      | Cron Trigger sender påminnelse 20–28 t før; avlysning sender e-post til påmeldte                                                              | `send-reminders`, `cancel-event`                                                      | §6 planlagt jobb         |
+| 10  | **Temaer + forum-innstillinger** | Terminal-tema; aksentfarge med kontrastvalidering; logo; innstillingsside med live forhåndsvisning                                            | `forum-settings` (+ `shared/theme`)                                                   | §9                       |
+| 11  | **GDPR**                         | Last ned mine data; slett profil (sletting + anonymisering + kvittering); slettelenke i e-post; `/personvern`                                 | `export-my-data`, `delete-profile`, `privacy-policy`                                  | §10                      |
+| 12  | **Overgangsverktøy**             | QR-visning, CSV-import av medlemmer, medlemsliste/roller, overgangsstatistikk per kilde                                                       | `qr-display`, `import-members`, `manage-members`, `transition-stats`                  | §11                      |
+| 13  | **Drift + lansering**            | Sentry + cron-monitor, nattlig `pg_dump` til R2 (restore testet), staging, DMARC, databehandleravtaler, manuell sjekk i Gmail/Outlook         | — (infrastruktur)                                                                     | §12, §15                 |
 
 Slice-navnene er veiledende; endelig inndeling settes i hvert stegs detaljplan.
 
@@ -96,13 +96,13 @@ Slice-navnene er veiledende; endelig inndeling settes i hvert stegs detaljplan.
 
 ### Hva du må gjøre selv underveis (kontoer/hemmeligheter)
 
-| Før steg | Manuelt |
-|---|---|
-| 0 | GitHub-repo med remote; Cloudflare-konto + API-token som GitHub-secret; (valgfritt nå) koble `motopp.no` |
-| 1 | Supabase-prosjekt (EU, Free) for produksjon |
-| 3 | Scaleway-konto, verifiser `post.motopp.no` (SPF/DKIM), SMTP inn i Supabase Auth |
-| 4 | Cloudflare Turnstile-nøkler |
-| 13 | Sentry-prosjekt, R2-bøtte, staging-prosjekt, databehandleravtaler |
+| Før steg | Manuelt                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| 0        | GitHub-repo med remote; Cloudflare-konto + API-token som GitHub-secret; (valgfritt nå) koble `motopp.no` |
+| 1        | Supabase-prosjekt (EU, Free) for produksjon                                                              |
+| 3        | Scaleway-konto, verifiser `post.motopp.no` (SPF/DKIM), SMTP inn i Supabase Auth                          |
+| 4        | Cloudflare Turnstile-nøkler                                                                              |
+| 13       | Sentry-prosjekt, R2-bøtte, staging-prosjekt, databehandleravtaler                                        |
 
 ## Steg 0 i detalj: skjelett + landingsside
 
@@ -112,24 +112,24 @@ Slice-navnene er veiledende; endelig inndeling settes i hvert stegs detaljplan.
 
 **Filer (alle nye):**
 
-| Fil | Innhold |
-|---|---|
-| `package.json`, `svelte.config.js`, `vite.config.ts`, `tsconfig.json` | Fra `sv create`; skript `dev`, `build`, `check`, `lint`, `test`, `test:e2e` |
-| `wrangler.jsonc` | `name: "motopp"`, `compatibility_date`, `nodejs_compat`, assets-binding |
-| `src/app.html` | `lang="nb"` |
-| `src/app.css` | Tailwind v4-import; `@theme inline` som mapper `bg-surface`, `text-ink`, `text-accent`, `font-title` osv. til CSS-variabler |
-| `svelte.config.js` (alias) | `$features` → `src/features`, `$shared` → `src/shared` |
-| `src/shared/theme/kystlys.css` | Tema-tokens under `[data-theme="kystlys"]`: lys bakgrunn, serif-titler, havblå aksent, radius |
-| `src/shared/config.ts` + `config.test.ts` | `siteUrl` fra `PUBLIC_SITE_URL` (domenet ikke hardkodet); Vitest: leses fra miljøvariabel, uten avsluttende `/` |
-| `src/shared/ui/SiteShell.svelte` | Topp og bunn (brukes av layout) |
-| `src/features/landing/LandingPage.svelte` + `index.ts` | Landingsside: «MøtOpp», én setning om hva det er, kort «KSU IT-Forum flytter hit» med lenke til Meetup inntil videre |
-| `src/routes/+layout.svelte` | Tynn: `data-theme="kystlys"` + `SiteShell` |
-| `src/routes/+page.svelte` | Tynn: rendrer `LandingPage` fra `$features/landing` |
-| `src/routes/+error.svelte` | Vennlig norsk feilside |
-| `eslint.config.js` | Slice-grenser: ingen import på tvers av `src/features/*` utenom `index.ts`; `$shared` får ikke importere `$features`; `src/routes` får ikke inneholde forretningslogikk-importer utenom slicer og `$shared` |
-| `e2e/landing.spec.ts` | Playwright: `/` har `<html lang="nb">`, `h1` «MøtOpp», synlig forumkort; ukjent sti gir norsk 404 |
-| `.github/workflows/ci.yml` | PR + `main`: install, lint, check, vitest, playwright, build. På `main`: `wrangler deploy`. På PR: `wrangler versions upload` (preview-URL) |
-| `.env.example`, `.gitignore`, `README.md` | Miljøvariabler og kommandoer |
+| Fil                                                                   | Innhold                                                                                                                                                                                                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`, `svelte.config.js`, `vite.config.ts`, `tsconfig.json` | Fra `sv create`; skript `dev`, `build`, `check`, `lint`, `test`, `test:e2e`                                                                                                                                 |
+| `wrangler.jsonc`                                                      | `name: "motopp"`, `compatibility_date`, `nodejs_compat`, assets-binding                                                                                                                                     |
+| `src/app.html`                                                        | `lang="nb"`                                                                                                                                                                                                 |
+| `src/app.css`                                                         | Tailwind v4-import; `@theme inline` som mapper `bg-surface`, `text-ink`, `text-accent`, `font-title` osv. til CSS-variabler                                                                                 |
+| `svelte.config.js` (alias)                                            | `$features` → `src/features`, `$shared` → `src/shared`                                                                                                                                                      |
+| `src/shared/theme/kystlys.css`                                        | Tema-tokens under `[data-theme="kystlys"]`: lys bakgrunn, serif-titler, havblå aksent, radius                                                                                                               |
+| `src/shared/config.ts` + `config.test.ts`                             | `siteUrl` fra `PUBLIC_SITE_URL` (domenet ikke hardkodet); Vitest: leses fra miljøvariabel, uten avsluttende `/`                                                                                             |
+| `src/shared/ui/SiteShell.svelte`                                      | Topp og bunn (brukes av layout)                                                                                                                                                                             |
+| `src/features/landing/LandingPage.svelte` + `index.ts`                | Landingsside: «MøtOpp», én setning om hva det er, kort «KSU IT-Forum flytter hit» med lenke til Meetup inntil videre                                                                                        |
+| `src/routes/+layout.svelte`                                           | Tynn: `data-theme="kystlys"` + `SiteShell`                                                                                                                                                                  |
+| `src/routes/+page.svelte`                                             | Tynn: rendrer `LandingPage` fra `$features/landing`                                                                                                                                                         |
+| `src/routes/+error.svelte`                                            | Vennlig norsk feilside                                                                                                                                                                                      |
+| `eslint.config.js`                                                    | Slice-grenser: ingen import på tvers av `src/features/*` utenom `index.ts`; `$shared` får ikke importere `$features`; `src/routes` får ikke inneholde forretningslogikk-importer utenom slicer og `$shared` |
+| `e2e/landing.spec.ts`                                                 | Playwright: `/` har `<html lang="nb">`, `h1` «MøtOpp», synlig forumkort; ukjent sti gir norsk 404                                                                                                           |
+| `.github/workflows/ci.yml`                                            | PR + `main`: install, lint, check, vitest, playwright, build. På `main`: `wrangler deploy`. På PR: `wrangler versions upload` (preview-URL)                                                                 |
+| `.env.example`, `.gitignore`, `README.md`                             | Miljøvariabler og kommandoer                                                                                                                                                                                |
 
 **Rekkefølge:** scaffold → tema-tokens + Tailwind-mapping → skriv Playwright-test (feiler) → landingsside → config-test + config → CI-workflow → første deploy.
 
