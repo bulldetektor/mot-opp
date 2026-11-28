@@ -52,6 +52,8 @@ Venteliste/kapasitetstak, matpreferanser, strukturert program per møte, OAuth-i
 
 All forretningslogikk ligger i SvelteKit-serverruter (én kodebase, ett språk). Supabase brukes som database/auth, ikke som funksjonsplattform.
 
+**Kodeorganisering — vertical slice architecture:** koden organiseres per brukstilfelle i `src/features/<slice>/` (handler, UI, e-postmal og tester samlet, offentlig flate via `index.ts`). `src/routes/` er kun tynn ruting som kaller én slice. `src/shared/` inneholder kun teknisk infrastruktur uten domeneregler (Supabase-klient, `EmailSender`, tokens, tema, UI-primitiver). Ingen felles service-/repository-lag; slicer importerer ikke hverandres innmat. Grensene håndheves med ESLint i CI. Detaljer i `docs/superpowers/plans/2026-11-28-motopp-veikart.md`.
+
 **Kostnadsprinsipp:** Løsningen skal kunne driftes gratis (utenom domener) til flere forum deler kostnaden. Alle valg over har gratisnivå som dekker forventet volum (~150 medlemmer, 1–2 møter/mnd, ~400–500 e-poster/mnd). Oppgradering (Supabase Pro m.m.) er en driftsbeslutning, ikke en kodeendring.
 
 ## 4. Datamodell
