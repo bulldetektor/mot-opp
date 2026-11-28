@@ -46,9 +46,11 @@ pnpm dev
 
 ## Environment variables
 
-| Name              | Where                                                     | Example             |
-| ----------------- | --------------------------------------------------------- | ------------------- |
-| `PUBLIC_SITE_URL` | `.env` locally; `vars` in `wrangler.jsonc` for the Worker | `https://motopp.no` |
+| Name              | Where                                                                                  | Example             |
+| ----------------- | -------------------------------------------------------------------------------------- | ------------------- |
+| `PUBLIC_SITE_URL` | Build: `.env` locally, env in CI. Worker runtime: `--var` (preview script, deploy job) | `https://motopp.no` |
+
+`PUBLIC_SITE_URL` is never hardcoded. It is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
 
 ## CI/CD
 
@@ -57,5 +59,6 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, unit and e2e 
 Required repository settings:
 
 - Secrets: `CLOUDFLARE_API_TOKEN` (Workers edit permission), `CLOUDFLARE_ACCOUNT_ID`
-- Optional variable: `PUBLIC_SITE_URL` (defaults to `https://motopp.no`)
+- Variable `PUBLIC_SITE_URL` (required for deploy, e.g. `https://motopp.no`)
+- Variable `PREVIEW_SITE_URL` (optional; enables preview versions for pull requests)
 - Environment: `production`

@@ -9,10 +9,7 @@
 		"directory": ".svelte-kit/cloudflare"
 	},
 	"workers_dev": true,
-	"preview_urls": true,
-	// Runtime environment for the Worker. Locally, .env overrides these values;
-	// CI may override with `wrangler deploy --var`.
-	"vars": {
-		"PUBLIC_SITE_URL": "https://motopp.no"
-	}
+	"preview_urls": true
+	// No vars here on purpose: PUBLIC_SITE_URL is never hardcoded. It is passed with
+	// `--var` by the preview script (local/CI) and by the deploy job (repo variable).
 }

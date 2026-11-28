@@ -10,7 +10,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "wrangler types --include-main-module=false && vite build",
-		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
+		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173 --var PUBLIC_SITE_URL:http://localhost:4173",
 		"prepare": "svelte-kit sync && wrangler types --include-main-module=false || echo \"\"",
 		"check": "wrangler types --include-main-module=false && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
