@@ -1,1 +1,22 @@
 @import 'tailwindcss';
+@import './shared/theme/kystlys.css';
+
+/* Map theme tokens to Tailwind utilities (bg-surface, text-accent, font-title, rounded-card, ...). */
+@theme inline {
+	--color-bg: var(--t-bg);
+	--color-surface: var(--t-surface);
+	--color-ink: var(--t-ink);
+	--color-muted: var(--t-muted);
+	--color-accent: var(--t-accent);
+	--color-on-accent: var(--t-on-accent);
+	--color-line: var(--t-line);
+	--font-title: var(--t-font-title);
+	--font-body: var(--t-font-body);
+	--radius-card: var(--t-radius-card);
+}
+
+@layer base {
+	body {
+		@apply bg-bg font-body text-ink;
+	}
+}
