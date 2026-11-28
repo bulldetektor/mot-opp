@@ -1,0 +1,219 @@
+# MøtOpp — designspesifikasjon
+
+**Dato:** 2026-11-25
+**Status:** Til gjennomgang
+**Eier:** Kjetil Klaussen (Kristiansund IT-Forum)
+
+## 1. Bakgrunn og mål
+
+Kristiansund IT-Forum organiseres i dag via Meetup (meetup.com/ksuitf). Mange medlemmer rapporterer at e-postvarsler fra Meetup ikke kommer frem, og Meetup gir ikke arrangører tilgang til medlemmenes e-postadresser.
+
+MøtOpp er en egen, felles portal for faglige forum i Kristiansund. Første forum ut er KSU IT-Forum; datamodellen støtter flere forum (f.eks. Ocean Network, Petropolen) fra dag én.
+
+**Mål**
+
+- Forumene eier sine egne medlemslister og data.
+- Invitasjoner og påminnelser havner faktisk i innboksen (eget avsenderdomene med SPF/DKIM/DMARC, leveransestatus synlig for arrangør).
+- Enkelt for arrangør å publisere et møte; ett klikk for medlemmer å melde seg på/av.
+- Lav drifts- og vedlikeholdsbyrde.
+- GDPR-vennlig: samtykke, avmelding, innsyn og sletting.
+
+**Suksesskriterier**
+
+- Arrangør kan opprette, publisere og sende invitasjon til et møte uten teknisk hjelp.
+- Leveransestatus (levert / bounce / klage) er synlig per utsendelse.
+- De aktive Meetup-medlemmene er flyttet over innen overgangsperioden (ca. tre møter).
+
+**Ikke-mål (v1)**
+
+Venteliste/kapasitetstak, matpreferanser, strukturert program per møte, OAuth-innlogging, lys/mørk-bryter per bruker, egendefinert CSS per forum, automatisk import fra Meetup-API.
+
+## 2. Navn og domener
+
+- Merkenavn: **MøtOpp**
+- Domener: `motopp.no` (primær), `møtopp.no`, `møt-opp.no`, `mot-opp.no` (alle 301-videresendt til `motopp.no` via Cloudflare).
+- E-post sendes kun fra ASCII-domenet: underdomene `post.motopp.no`.
+- Domenet er konfigurerbart (miljøvariabel), ikke hardkodet.
+
+## 3. Arkitektur
+
+| Lag | Valg |
+|---|---|
+| Frontend + server | SvelteKit (`adapter-cloudflare`), Svelte 5, TypeScript |
+| Styling | Tailwind CSS v4, temaer som CSS custom properties |
+| Database / auth / storage | Supabase (Postgres, Auth med magic link, Storage, `pg_cron`), EU-region |
+| E-post | Resend (også som SMTP for Supabase Auth) |
+| Hosting / DNS | Cloudflare Workers + Cloudflare DNS |
+| Rik tekst | Tiptap |
+| Overvåkning | Sentry (feil + cron-monitor) |
+| CI/CD | GitHub Actions |
+
+All forretningslogikk ligger i SvelteKit-serverruter (én kodebase, ett språk). Supabase brukes som database/auth, ikke som funksjonsplattform.
+
+## 4. Datamodell
+
+Alle tabeller har RLS aktivert.
+
+### `forums`
+`id`, `slug` (unik, f.eks. `ksuitf`), `name`, `description`, `logo_path`, `theme` (`kystlys` | `terminal`), `accent_color` (nullable, hex), `sender_name`, `reply_to`, `is_active`, `created_at`.
+
+### `profiles`
+`id` (= `auth.users.id`), `email` (unik), `name`, `company` (nullable), `created_at`.
+
+### `forum_memberships`
+`forum_id`, `profile_id`, `role` (`member` | `organizer` | `owner`), `status` (`pending` | `subscribed` | `unsubscribed`), `status_reason` (nullable: `user`, `hard_bounce`, `complaint`), `consent_at`, `source` (`signup` | `qr` | `meetup` | `csv-import` | …), `created_at`. PK (`forum_id`, `profile_id`).
+
+### `events`
+`id`, `forum_id`, `slug`, `title`, `starts_at`, `ends_at`, `venue_name`, `venue_address`, `map_url`, `description_json` (Tiptap JSON), `status` (`draft` | `published` | `cancelled`), `is_historical` (bool), `manual_attendee_count` (int, nullable), `invitation_sent_at`, `reminder_sent_at`, `created_at`. Unik (`forum_id`, `slug`).
+
+### `rsvps`
+`id`, `event_id`, `profile_id` (nullable, `ON DELETE SET NULL`), `response` (`going` | `not_going`), `responded_at`. Unik (`event_id`, `profile_id`) `WHERE profile_id IS NOT NULL`.
+
+### `email_log`
+`id`, `forum_id`, `event_id` (nullable), `profile_id` (nullable, `ON DELETE SET NULL`), `recipient_email` (nullable — nulles ved sletting), `kind` (`invitation` | `reminder` | `cancellation` | `confirm_subscription` | `deletion_receipt`), `resend_id`, `status` (`queued` | `sent` | `delivered` | `bounced` | `complained` | `failed`), `created_at`, `updated_at`.
+
+### Antall deltakere
+- Ikke-historiske møter: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader).
+- Historiske møter: `manual_attendee_count`.
+
+## 5. Signerte lenker
+
+E-postlenker (påmelding til møte, avmelding fra forum, slett meg) bærer en HMAC-signert token:
+
+- Payload: `{ kid, profile_id, scope (forum_id/event_id), action, exp? }`
+- `kid` identifiserer signeringsnøkkel → nøkkelrotasjon uten å bryte gamle lenker.
+- Hemmeligheter ligger som miljøvariabler, aldri i databasen.
+- Utløp: avmeldingslenker utløper aldri; møtelenker gyldige til møteslutt; magic link følger Supabase-standard.
+- **Lenker muterer aldri ved GET.** De åpner en bekreftelsesside; handlingen utføres ved POST (knappetrykk). Beskytter mot e-postskannere (Outlook/Defender m.fl.) som følger lenker automatisk.
+
+## 6. Sider og flyt
+
+### Offentlig
+- `/` — portal: kommende møter på tvers av forum (merket med forumets aksentfarge), forumliste.
+- `/[forum]` — forumside: beskrivelse, kommende og tidligere møter (med deltakerantall), påmeldingsboks.
+- `/[forum]/bli-med` — delbar påmeldingsside; leser `?kilde=` til `source`.
+- `/[forum]/[event]` — møteside: beskrivelse, tid/sted, `.ics`-nedlasting, påmelding.
+- `/[forum]/calendar.ics` — abonnerbar kalender.
+- `/personvern` — personvernerklæring.
+
+### Påmelding til forum (dobbel opt-in)
+Skjema (e-post, navn, samtykke) → membership `pending` → bekreftelses-e-post → klikk + bekreft → `subscribed`, `consent_at` settes. Beskyttet med Cloudflare Turnstile og rate limiting per IP og e-post.
+
+### Medlemsside `/meg` (magic link)
+Profil, bryter per forum, mine påmeldinger, **Last ned mine data** (JSON), **Slett profilen min**.
+
+### Administrasjon `/admin/[forum]` (rolle `organizer`/`owner`)
+- **Møter:** opprett/rediger med Tiptap og e-postforhåndsvisning; publiser; send testmail til meg selv; **Send invitasjon** (eksplisitt handling, ikke automatisk ved publisering); avlys (sender avlysning til påmeldte); registrer historiske møter (sender aldri e-post).
+- **Deltakere:** liste per møte, antall, CSV-eksport (anonymiserte rader vises som «Slettet bruker»).
+- **Medlemmer:** liste, CSV-import (→ `pending` + bekreftelses-e-post), tildel arrangørrolle, leveransestatistikk.
+- **Overgang:** medlemsvekst over tid fordelt på kilde.
+- **QR-visning** `/admin/[forum]/qr`: fullskjerm QR til `bli-med?kilde=qr`.
+- **Forum-innstillinger:** tema, aksentfarge, logo, avsendernavn — med live forhåndsvisning av forumside og invitasjon.
+
+### Planlagt jobb
+`pg_cron` hver time → `POST /api/cron/reminders` (autentisert med delt hemmelighet). Sender påminnelse til påmeldte for møter som starter om 20–28 timer og har `reminder_sent_at IS NULL`.
+
+## 7. Rik tekst (Tiptap)
+
+- Tillatte noder/marks (samme sett i editor, web og e-post): avsnitt, overskrift (H2–H3), fet, kursiv, lenke, punkt-/nummerliste, bilde (Supabase Storage), sitat, horisontal linje.
+- Lagres som JSON (`description_json`).
+- Rendres med to rene funksjoner: `renderWebHtml(json, theme)` og `renderEmailHtml(json, theme)` (inline-stiler, e-postsikre tagger).
+- Rensing (sanitering) på server før lagring og ved rendering.
+
+## 8. E-post
+
+- Domene `post.motopp.no` verifisert i Resend (SPF, DKIM); DMARC `p=none` → `quarantine` etter innkjøring.
+- Avsender: `«{forum.sender_name}» <{forum.slug}@post.motopp.no>`, Reply-To = forumets arrangøradresse.
+- Én e-post per mottaker (personlige lenker), sendt via Resend batch-API (≤ 100 per kall).
+- `List-Unsubscribe` og `List-Unsubscribe-Post` (one-click) på alle forum-utsendelser.
+- HTML + ren tekst.
+- **Idempotens:** `invitation_sent_at` / `reminder_sent_at` settes i samme transaksjon som utsendelsen reserveres; Resend idempotency key per (event, mottaker, kind).
+- **Feil:** feilede sendinger logges som `failed` og kan sendes på nytt fra admin.
+- **Webhooks** `/api/webhooks/resend` (Svix-signatur verifiseres): oppdaterer `email_log.status`. Hard bounce eller klage → membership `unsubscribed` med `status_reason`.
+- **Maler:** invitasjon, påminnelse, avlysning, bekreft påmelding til forum, slettekvittering.
+- **Grensesnitt:** `EmailSender` med implementasjonene `ResendSender` (prod/staging), `MailpitSender` (lokalt), `InMemorySender` (tester).
+- Supabase Auth bruker Resend som SMTP slik at magic links sendes fra samme domene.
+
+## 9. Temaer
+
+- Tema = sett med CSS custom properties (farger, fonter, radius, knappestil). Komponenter bruker kun tokens; Tailwind v4 mappes til tokens (`bg-surface`, `text-accent`, …).
+- **v1-temaer:**
+  - **Kystlys** — lyst, serif-titler, havblå aksent. Standard.
+  - **Terminal** — mørkt, monospace-detaljer, teal aksent.
+- Nytt tema = ny token-fil, ingen komponentendringer.
+- Per forum: `theme`, valgfri `accent_color` (kontrast valideres mot temaets bakgrunn, WCAG AA, før lagring), logo.
+- Forumsider bruker forumets tema. Portal (`/`, `/meg`, `/personvern`) og admin bruker alltid Kystlys.
+- E-post bruker alltid lys bakgrunn; temaet styrer aksentfarge, overskriftsfont og logo.
+
+## 10. GDPR
+
+- **Samtykke:** dobbel opt-in, `consent_at` lagres.
+- **Avmelding:** one-click i hver e-post, bryter per forum på `/meg`.
+- **Innsyn/portabilitet (art. 20):** «Last ned mine data» som JSON (profil, medlemskap, påmeldinger).
+- **Sletting (art. 17):** fra `/meg` og fra lenke i hver e-post (bekreftelsesside, POST).
+  - Slettes: `auth.users`, `profiles`, `forum_memberships`, påmeldinger til **fremtidige** møter.
+  - Anonymiseres: påmeldinger til **tidligere** møter (`profile_id → NULL`), `email_log` (`profile_id`, `recipient_email → NULL`). Historiske deltakertall bevares.
+  - Kontakt fjernes også hos Resend dersom kontakter/audiences brukes.
+  - Slettekvittering sendes.
+  - Siste `owner` av et forum kan ikke slette seg før eierskap er overført (tydelig feilmelding).
+  - Backup-rotasjon beskrives i personvernerklæringen.
+- **Databehandleravtaler** med Supabase, Resend og Cloudflare.
+
+## 11. Overgang fra Meetup
+
+Meetup utleverer ikke e-post; medlemmer må registrere seg selv.
+
+**Funksjoner:** `bli-med`-side med kildesporing, QR-visning, overgangsstatistikk, manuell registrering av historiske møter med deltakertall, CSV-import med bekreftelse (for forum som har egne samtykkebaserte lister).
+
+**Prosess:**
+1. Mykstart: opprett KSU IT-Forum, legg inn utvalgte historiske møter.
+2. Første møte publiseres på MøtOpp og på Meetup med teksten «Påmelding skjer på motopp.no». Melding til alle Meetup-medlemmer med lenke (`kilde=meetup`).
+3. Overgangsperiode (~3 møter): påmelding kun på MøtOpp; QR-kode vises på hvert møte.
+4. Avvikling: siste melding på Meetup, gruppen settes i dvale eller avsluttes.
+
+## 12. Feilhåndtering
+
+- Ugyldig/utløpt lenke → vennlig side med «Send meg en ny lenke».
+- Brukerrettede feilmeldinger på norsk: hva skjedde + hva gjør jeg. Aldri rå exceptions.
+- Webhook med ugyldig signatur → 401 + logg.
+- Cron-endepunkt uten gyldig hemmelighet → 401.
+- Feil fanges i Sentry; cron overvåkes med Sentry cron-monitor.
+
+## 13. Sikkerhet
+
+- RLS på alle tabeller; arrangører ser kun egne forum, medlemmer kun egne data.
+- Service role-nøkkel kun på server.
+- Turnstile + rate limiting på offentlige skjemaer.
+- Tiptap-innhold saneres på server.
+- HMAC-hemmeligheter med `kid` for rotasjon.
+
+## 14. Testing
+
+- **Enhet (Vitest):** token-signering/verifisering/utløp, `renderEmailHtml`/`renderWebHtml`, kontrastvalidering, utvelgelse av påminnelser (vindu + idempotens), sletting/anonymisering.
+- **RLS (pgTAP):** arrangør i forum A får ikke lese/skrive i forum B; medlem ser kun egne data; anonyme ser kun publiserte møter/forum.
+- **E2E (Playwright, mot lokal Supabase + Mailpit):** påmelding med dobbel opt-in, RSVP via e-postlenke (bekreftelsesside), publiser + send invitasjon, avmelding, slett profil.
+- **E-postmaler:** snapshot-tester + manuell sjekk i Gmail og Outlook før lansering.
+
+## 15. Miljøer og drift
+
+- **Lokalt:** Supabase CLI (`supabase start`), Mailpit.
+- **Staging:** eget Supabase-prosjekt, `staging.motopp.no`, Resend begrenset til tillatte mottakere.
+- **Produksjon:** Supabase (EU) + Cloudflare Workers.
+- Migreringer i `supabase/migrations`, aldri manuelle skjemaendringer.
+- **CI (GitHub Actions):** lint, typesjekk, enhet, pgTAP, E2E, deploy (preview per PR, prod fra `main`).
+- **Backup:** Supabase sine egne + nattlig `pg_dump` til Cloudflare R2 via GitHub Action.
+- **Estimert kostnad:** Supabase Pro (~25 USD/mnd) + Resend Pro (~20 USD/mnd) + domener (~400 kr/år). Cloudflare gratis. Priser må verifiseres.
+
+## 16. Utbyggingsrekkefølge (overordnet)
+
+1. Prosjektoppsett, Supabase-skjema og RLS med tester.
+2. Auth (magic link), profiler, forum/medlemskap, dobbel opt-in.
+3. Møter: CRUD, Tiptap, web-rendering, møteside, `.ics`.
+4. E-post: `EmailSender`, maler, invitasjon, signerte lenker, RSVP, avmelding, webhooks.
+5. Påminnelser (cron), avlysning.
+6. Temaer og forum-innstillinger.
+7. GDPR: eksport, sletting/anonymisering, personvernside.
+8. Overgangsverktøy: bli-med, QR, historiske møter, CSV-import, statistikk.
+9. Drift: CI/CD, Sentry, backup, staging → produksjon.
+
+Detaljert plan lages i egen implementasjonsplan.
