@@ -41,14 +41,18 @@ Venteliste/kapasitetstak, matpreferanser, strukturert program per møte, OAuth-i
 |---|---|
 | Frontend + server | SvelteKit (`adapter-cloudflare`), Svelte 5, TypeScript |
 | Styling | Tailwind CSS v4, temaer som CSS custom properties |
-| Database / auth / storage | Supabase (Postgres, Auth med magic link, Storage, `pg_cron`), EU-region |
-| E-post | Resend (også som SMTP for Supabase Auth) |
+| Database / auth / storage | Supabase Free (Postgres, Auth med magic link, Storage), EU-region |
+| E-post | Scaleway Transactional Email (også som SMTP for Supabase Auth); Resend som alternativ |
 | Hosting / DNS | Cloudflare Workers + Cloudflare DNS |
+| Planlagte jobber | Cloudflare Cron Triggers |
+| Backup-lagring | Cloudflare R2 |
 | Rik tekst | Tiptap |
 | Overvåkning | Sentry (feil + cron-monitor) |
 | CI/CD | GitHub Actions |
 
 All forretningslogikk ligger i SvelteKit-serverruter (én kodebase, ett språk). Supabase brukes som database/auth, ikke som funksjonsplattform.
+
+**Kostnadsprinsipp:** Løsningen skal kunne driftes gratis (utenom domener) til flere forum deler kostnaden. Alle valg over har gratisnivå som dekker forventet volum (~150 medlemmer, 1–2 møter/mnd, ~400–500 e-poster/mnd). Oppgradering (Supabase Pro m.m.) er en driftsbeslutning, ikke en kodeendring.
 
 ## 4. Datamodell
 
@@ -70,7 +74,7 @@ Alle tabeller har RLS aktivert.
 `id`, `event_id`, `profile_id` (nullable, `ON DELETE SET NULL`), `response` (`going` | `not_going`), `responded_at`. Unik (`event_id`, `profile_id`) `WHERE profile_id IS NOT NULL`.
 
 ### `email_log`
-`id`, `forum_id`, `event_id` (nullable), `profile_id` (nullable, `ON DELETE SET NULL`), `recipient_email` (nullable — nulles ved sletting), `kind` (`invitation` | `reminder` | `cancellation` | `confirm_subscription` | `deletion_receipt`), `resend_id`, `status` (`queued` | `sent` | `delivered` | `bounced` | `complained` | `failed`), `created_at`, `updated_at`.
+`id`, `forum_id`, `event_id` (nullable), `profile_id` (nullable, `ON DELETE SET NULL`), `recipient_email` (nullable — nulles ved sletting), `kind` (`invitation` | `reminder` | `cancellation` | `confirm_subscription` | `deletion_receipt`), `provider_message_id`, `status` (`queued` | `sent` | `delivered` | `bounced` | `complained` | `failed`), `created_at`, `updated_at`. Unik (`event_id`, `profile_id`, `kind`) der `event_id` og `profile_id` ikke er NULL (idempotens).
 
 ### Antall deltakere
 - Ikke-historiske møter: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader).
@@ -111,7 +115,9 @@ Profil, bryter per forum, mine påmeldinger, **Last ned mine data** (JSON), **Sl
 - **Forum-innstillinger:** tema, aksentfarge, logo, avsendernavn — med live forhåndsvisning av forumside og invitasjon.
 
 ### Planlagt jobb
-`pg_cron` hver time → `POST /api/cron/reminders` (autentisert med delt hemmelighet). Sender påminnelse til påmeldte for møter som starter om 20–28 timer og har `reminder_sent_at IS NULL`.
+Cloudflare Cron Trigger hver time → `scheduled`-handler i Workeren, som kjører påminnelsesjobben (samme logikk eksponeres også som `POST /api/cron/reminders`, autentisert med delt hemmelighet, for manuell kjøring/test). Sender påminnelse til påmeldte for møter som starter om 20–28 timer og har `reminder_sent_at IS NULL`.
+
+Jobben gjør alltid minst ett databasekall, slik at Supabase Free-prosjektet ikke regnes som inaktivt og settes på pause.
 
 ## 7. Rik tekst (Tiptap)
 
@@ -122,17 +128,20 @@ Profil, bryter per forum, mine påmeldinger, **Last ned mine data** (JSON), **Sl
 
 ## 8. E-post
 
-- Domene `post.motopp.no` verifisert i Resend (SPF, DKIM); DMARC `p=none` → `quarantine` etter innkjøring.
+- **Leverandør:** Scaleway Transactional Email (EU, 300 gratis/mnd, deretter ca. €0,25 per 1 000, ingen døgngrense som hindrer utsendelse til hele forumet, ingen leverandørlogo i e-post). Resend er dokumentert alternativ (bedre DX, men gratisnivået har 100 e-poster/døgn).
+- **Avklares først i implementasjonen:** hvordan Scaleway leverer leveransehendelser (delivered, bounce, klage) tilbake til appen (webhooks via Scaleway Topics and Events eller tilsvarende). Hvis det ikke lar seg gjøre på en robust måte, vurderes Resend/Brevo på nytt før e-postmodulen bygges.
+- Domene `post.motopp.no` verifisert hos leverandøren (SPF, DKIM); DMARC `p=none` → `quarantine` etter innkjøring.
 - Avsender: `«{forum.sender_name}» <{forum.slug}@post.motopp.no>`, Reply-To = forumets arrangøradresse.
-- Én e-post per mottaker (personlige lenker), sendt via Resend batch-API (≤ 100 per kall).
+- Én e-post per mottaker (personlige lenker), sendt i batcher med begrenset samtidighet innenfor leverandørens rate limits.
 - `List-Unsubscribe` og `List-Unsubscribe-Post` (one-click) på alle forum-utsendelser.
 - HTML + ren tekst.
-- **Idempotens:** `invitation_sent_at` / `reminder_sent_at` settes i samme transaksjon som utsendelsen reserveres; Resend idempotency key per (event, mottaker, kind).
+- **Idempotens:** `invitation_sent_at` / `reminder_sent_at` settes i samme transaksjon som utsendelsen reserveres; hver (event, mottaker, kind) har én rad i `email_log` (unik), og det sendes aldri på nytt for en rad som allerede er `sent` eller senere.
 - **Feil:** feilede sendinger logges som `failed` og kan sendes på nytt fra admin.
-- **Webhooks** `/api/webhooks/resend` (Svix-signatur verifiseres): oppdaterer `email_log.status`. Hard bounce eller klage → membership `unsubscribed` med `status_reason`.
+- **Webhooks** `/api/webhooks/email` (leverandørens signatur verifiseres): oppdaterer `email_log.status`. Hard bounce eller klage → membership `unsubscribed` med `status_reason`.
 - **Maler:** invitasjon, påminnelse, avlysning, bekreft påmelding til forum, slettekvittering.
-- **Grensesnitt:** `EmailSender` med implementasjonene `ResendSender` (prod/staging), `MailpitSender` (lokalt), `InMemorySender` (tester).
-- Supabase Auth bruker Resend som SMTP slik at magic links sendes fra samme domene.
+- **Grensesnitt:** `EmailSender` med implementasjonene `ScalewaySender` (prod/staging), `MailpitSender` (lokalt), `InMemorySender` (tester). Leverandørbytte (Resend, Cloudflare Email Service m.fl.) = ny implementasjon + ny webhook-adapter, ingen endring i resten av koden.
+- Supabase Auth bruker Scaleway som SMTP slik at magic links sendes fra samme domene.
+- `email_log.resend_id` heter `provider_message_id` (leverandørnøytralt).
 
 ## 9. Temaer
 
@@ -153,11 +162,11 @@ Profil, bryter per forum, mine påmeldinger, **Last ned mine data** (JSON), **Sl
 - **Sletting (art. 17):** fra `/meg` og fra lenke i hver e-post (bekreftelsesside, POST).
   - Slettes: `auth.users`, `profiles`, `forum_memberships`, påmeldinger til **fremtidige** møter.
   - Anonymiseres: påmeldinger til **tidligere** møter (`profile_id → NULL`), `email_log` (`profile_id`, `recipient_email → NULL`). Historiske deltakertall bevares.
-  - Kontakt fjernes også hos Resend dersom kontakter/audiences brukes.
+  - Kontakt fjernes også hos e-postleverandøren dersom den lagrer kontaktlister (f.eks. undertrykkelseslister beholdes kun med hash eller fjernes etter leverandørens muligheter).
   - Slettekvittering sendes.
   - Siste `owner` av et forum kan ikke slette seg før eierskap er overført (tydelig feilmelding).
   - Backup-rotasjon beskrives i personvernerklæringen.
-- **Databehandleravtaler** med Supabase, Resend og Cloudflare.
+- **Databehandleravtaler** med Supabase, Scaleway og Cloudflare.
 
 ## 11. Overgang fra Meetup
 
@@ -197,15 +206,19 @@ Meetup utleverer ikke e-post; medlemmer må registrere seg selv.
 ## 15. Miljøer og drift
 
 - **Lokalt:** Supabase CLI (`supabase start`), Mailpit.
-- **Staging:** eget Supabase-prosjekt, `staging.motopp.no`, Resend begrenset til tillatte mottakere.
-- **Produksjon:** Supabase (EU) + Cloudflare Workers.
+- **Staging:** eget Supabase Free-prosjekt (Free gir to aktive prosjekter), `staging.motopp.no`, e-post begrenset til en liste med tillatte mottakere.
+- **Produksjon:** Supabase Free (EU) + Cloudflare Workers.
 - Migreringer i `supabase/migrations`, aldri manuelle skjemaendringer.
+- **Eksplisitte grants:** nye Supabase-prosjekter (etter mai 2026) krever eksplisitte Postgres-grants for PostgREST/Data API-tilgang. Alle migreringer som oppretter tabeller gir nødvendige grants til `anon`/`authenticated`/`service_role` eksplisitt, i tillegg til RLS-policyer.
+- **Pause-beskyttelse:** Supabase Free pauser prosjekter med for lite databaseaktivitet over en uke. Den timevise Cloudflare Cron-jobben holder prosjektet aktivt (se §6). Staging pauses gjerne; det er akseptabelt.
 - **CI (GitHub Actions):** lint, typesjekk, enhet, pgTAP, E2E, deploy (preview per PR, prod fra `main`).
-- **Backup:** Supabase sine egne + nattlig `pg_dump` til Cloudflare R2 via GitHub Action.
-- **Estimert kostnad:** Supabase Pro (~25 USD/mnd) + Resend Pro (~20 USD/mnd) + domener (~400 kr/år). Cloudflare gratis. Priser må verifiseres.
+- **Backup:** Supabase Free har ikke nedlastbare backups. Nattlig `pg_dump` til Cloudflare R2 via GitHub Action er derfor den primære backupen (R2 gratis opp til 10 GB). Restore-prosedyre dokumenteres og testes én gang før lansering.
+- **Estimert kostnad (v1):** Supabase Free (0) + Scaleway TEM (~0–1 kr/mnd) + Cloudflare Free (0) + domener (~400 kr/år) ≈ **35 kr/mnd**.
+- **Oppgraderingssti:** Supabase Pro (~25 USD/mnd, ingen pausing, bedre backups) når flere forum deler kostnaden. Priser må verifiseres ved beslutning.
 
 ## 16. Utbyggingsrekkefølge (overordnet)
 
+0. Avklaring: verifiser Scaleway TEM sine leveransehendelser (bounce/klage → webhook) og SMTP for Supabase Auth. Konkluder leverandørvalg.
 1. Prosjektoppsett, Supabase-skjema og RLS med tester.
 2. Auth (magic link), profiler, forum/medlemskap, dobbel opt-in.
 3. Møter: CRUD, Tiptap, web-rendering, møteside, `.ics`.
