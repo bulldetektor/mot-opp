@@ -1,6 +1,7 @@
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 import js from '@eslint/js';
+import boundaries from 'eslint-plugin-boundaries';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
@@ -38,8 +39,51 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		// Vertical slice boundaries (see docs/superpowers/plans/2026-11-28-motopp-veikart.md):
+		// - routes may use a slice's entry point (index.ts) and shared code
+		// - a slice may use its own files, shared code and other slices' entry points
+		// - shared code may only use shared code
+		files: ['src/**/*.{ts,js,svelte}'],
+		plugins: { boundaries },
+		settings: {
+			'import/resolver': { typescript: { alwaysTryTypes: true } },
+			'boundaries/elements': [
+				{ type: 'routes', pattern: 'src/routes', partialMatch: false },
+				{ type: 'feature', pattern: 'src/features/*', capture: ['slice'], partialMatch: false },
+				{ type: 'shared', pattern: 'src/shared', partialMatch: false }
+			]
+		},
+		rules: {
+			'boundaries/dependencies': [
+				'error',
+				{
+					default: 'disallow',
+					policies: [
+						{
+							from: { element: { type: 'routes' } },
+							allow: {
+								to: [
+									{ element: { type: 'shared' } },
+									{ element: { type: 'feature', fileInternalPath: 'index.ts' } }
+								]
+							}
+						},
+						{
+							from: { element: { type: 'feature' } },
+							allow: {
+								to: [
+									{ element: { type: 'shared' } },
+									{ element: { type: 'feature', fileInternalPath: 'index.ts' } }
+								]
+							}
+						},
+						{
+							from: { element: { type: 'shared' } },
+							allow: { to: { element: { type: 'shared' } } }
+						}
+					]
+				}
+			]
+		}
 	}
 );
