@@ -103,8 +103,18 @@ E-postlenker (påmelding til møte, avmelding fra forum, slett meg) bærer en HM
 ### Påmelding til forum (dobbel opt-in)
 Skjema (e-post, navn, samtykke) → membership `pending` → bekreftelses-e-post → klikk + bekreft → `subscribed`, `consent_at` settes. Beskyttet med Cloudflare Turnstile og rate limiting per IP og e-post.
 
+### Én bruker, mange forum
+Én profil (én e-postadresse) kan være medlem av vilkårlig mange forum via `forum_memberships`. Det skal være enkelt å melde seg inn i flere:
+
+- **Innlogget bruker** på `/[forum]` eller `/[forum]/bli-med`: knappen «Følg {forum}» melder inn med ett klikk. E-postadressen er allerede verifisert, så ingen ny bekreftelses-e-post; `consent_at` og `source` lagres per forum.
+- **Ikke innlogget, men kjent e-post:** skjemaet er det samme. Dersom profilen finnes, sendes én e-post med lenke som både bekrefter medlemskapet og logger inn (ingen ny profil, navn beholdes). Svaret på skjermen er det samme uansett om e-posten er kjent eller ikke (avslører ikke hvem som er medlem).
+- **Etter bekreftelse av første forum:** bekreftelsessiden viser «Andre forum på MøtOpp» med avkrysning for å følge flere med én gang.
+- **`/meg`:** viser *alle* aktive forum med bryter «Følger / Følger ikke», ikke bare de man allerede er medlem av.
+- **E-post-footer:** lenke «Se andre forum på MøtOpp» (til portalen).
+- Samtykke registreres alltid per forum — innmelding i ett forum gir aldri automatisk invitasjoner fra et annet.
+
 ### Medlemsside `/meg` (magic link)
-Profil, bryter per forum, mine påmeldinger, **Last ned mine data** (JSON), **Slett profilen min**.
+Profil, bryter for alle forum (følg/slutt å følge), mine påmeldinger, **Last ned mine data** (JSON), **Slett profilen min**.
 
 ### Administrasjon `/admin/[forum]` (rolle `organizer`/`owner`)
 - **Møter:** opprett/rediger med Tiptap og e-postforhåndsvisning; publiser; send testmail til meg selv; **Send invitasjon** (eksplisitt handling, ikke automatisk ved publisering); avlys (sender avlysning til påmeldte); registrer historiske møter (sender aldri e-post).
