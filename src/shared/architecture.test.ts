@@ -64,6 +64,29 @@ describe('slice boundaries', { timeout: 30_000 }, () => {
 		]);
 	});
 
+	it("forbids app root files (e.g. hooks) from importing a slice's internals", async () => {
+		const code = `export { default } from './features/landing/LandingPage.svelte';`;
+		expect(await boundaryErrors(code, 'src/hooks.server.ts')).toEqual([
+			expect.stringMatching(/^boundaries\/dependencies: /)
+		]);
+	});
+
+	it('lets app root files import a slice entry point and shared code', async () => {
+		const code = [
+			`import { LandingPage } from '#features/landing';`,
+			`import { parseSiteUrl } from '#shared/config.ts';`,
+			`export { LandingPage, parseSiteUrl };`
+		].join('\n');
+		expect(await boundaryErrors(code, 'src/hooks.server.ts')).toEqual([]);
+	});
+
+	it('flags source files outside the known areas', async () => {
+		const code = `export const x = 1;`;
+		expect(await boundaryErrors(code, 'src/features/stray.ts')).toEqual([
+			expect.stringMatching(/^boundaries\/no-unknown-files: /)
+		]);
+	});
+
 	it('forbids shared code from importing a slice by relative path', async () => {
 		const code = `export { LandingPage } from '../features/landing/index.ts';`;
 		expect(await boundaryErrors(code, 'src/shared/fixture.ts')).toEqual([

@@ -47,6 +47,8 @@ export default defineConfig(
 		plugins: { boundaries },
 		settings: {
 			'import/resolver': { typescript: { alwaysTryTypes: true } },
+			// App root files (hooks, env.ts, app.d.ts) are classified as files, not elements.
+			'boundaries/files': [{ pattern: 'src/*.{ts,js}', category: 'app' }],
 			'boundaries/elements': [
 				{ type: 'routes', pattern: 'src/routes', partialMatch: false },
 				{ type: 'feature', pattern: 'src/features/*', capture: ['slice'], partialMatch: false },
@@ -54,13 +56,15 @@ export default defineConfig(
 			]
 		},
 		rules: {
+			// Every source file must belong to app, routes, a slice or shared.
+			'boundaries/no-unknown-files': 'error',
 			'boundaries/dependencies': [
 				'error',
 				{
 					default: 'disallow',
 					policies: [
 						{
-							from: { element: { type: 'routes' } },
+							from: [{ file: { categories: 'app' } }, { element: { type: 'routes' } }],
 							allow: {
 								to: [
 									{ element: { type: 'shared' } },
