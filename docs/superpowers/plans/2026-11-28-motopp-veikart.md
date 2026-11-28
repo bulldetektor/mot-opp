@@ -90,7 +90,7 @@ Slice-navnene er veiledende; endelig inndeling settes i hvert stegs detaljplan.
 ### Arbeidsflyt per steg
 
 1. Skriv detaljert oppgaveplan: `docs/superpowers/plans/ÅÅÅÅ-MM-DD-steg-N-<navn>.md` (TDD-oppgaver med filer, signaturer, tester).
-2. Bygg på gren `steg-N-<navn>`, test-først.
+2. Bygg på gren `step-N-<name>` (engelsk), test-først. All kode, testnavn og commit-meldinger på engelsk; kun UI-tekst er norsk.
 3. Verifiser: `pnpm lint && pnpm check && pnpm test`, pgTAP (`supabase test db`), Playwright mot lokal Supabase + Mailpit, og manuell demo av punktet i tabellen.
 4. PR → CI grønn → merge → deploy. Oppdater `.wolf/STATUS.md`.
 

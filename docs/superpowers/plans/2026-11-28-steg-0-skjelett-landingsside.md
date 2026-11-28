@@ -13,7 +13,9 @@
 ## Global Constraints
 
 - Git: commits som `Kjetil Klaussen <kjetil.klaussen@gmail.com>` (lokal config er satt). Sjekk med `git log -1 --format='%ae %ce'`. Aldri `@kontali`.
-- Arbeid på gren `steg-0-skjelett`, ikke direkte på `main`.
+- Arbeid på gren `step-0-skeleton`, ikke direkte på `main`.
+- All kode på engelsk: identifikatorer, kommentarer, testnavn, commit-meldinger, grennavn. Kun brukerrettet UI-tekst er norsk.
+- Push som bulldetektor (repo-lokal credential helper er satt opp); for `gh`-kommandoer: `GH_TOKEN=$(gh auth token --user bulldetektor) gh …`.
 - Ikke commit OpenWolf-filene (`.wolf/`, `.claude/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`) uten at brukeren ber om det.
 - Domenet er aldri hardkodet: hentes fra `PUBLIC_SITE_URL`.
 - Komponenter bruker kun tema-tokens (`bg-surface`, `text-ink`, `text-accent` …), aldri rå farger.
@@ -58,13 +60,13 @@
 **Interfaces:**
 - Produces: alias `$features` → `src/features`, `$shared` → `src/shared`; skript `dev`, `build`, `preview`, `check`, `lint`, `format`, `test` (= `vitest run`), `test:e2e` (= `playwright test`).
 
-- [ ] **Step 1:** `git switch -c steg-0-skjelett`
+- [ ] **Step 1:** `git switch -c step-0-skeleton`
 - [ ] **Step 2:** Scaffold i eksisterende repo-rot (ikke-tom mappe):
   `pnpm dlx sv@1.7.1 create . --template minimal --types ts --no-dir-check --add prettier eslint vitest="usages:unit" playwright="demo:no" tailwindcss sveltekit-adapter="adapter:cloudflare+cfTarget:workers" --install pnpm`
   Hvis add-on-syntaksen avvises: kjør `sv create` uten `--add`, deretter `pnpm dlx sv@1.7.1 add …` interaktivt med samme valg. Sjekk etterpå at `docs/`, `CLAUDE.md`, `AGENTS.md` og `.wolf/` er urørt (`git status`).
 - [ ] **Step 3:** Legg til alias i `svelte.config.js` (`kit.alias`), `"engines": { "node": ">=26" }` og `"packageManager"` i `package.json`. `wrangler.jsonc`: `name: "motopp"`, `compatibility_flags: ["nodejs_compat"]`, `compatibility_date` = dagens dato.
 - [ ] **Step 4:** Verifiser: `pnpm check` (0 feil), `pnpm build` (OK), `pnpm wrangler dev` svarer 200 på `/`.
-- [ ] **Step 5:** Commit: `chore: scaffold SvelteKit med Cloudflare, Tailwind, Vitest, Playwright`
+- [ ] **Step 5:** Commit: `chore: scaffold SvelteKit with Cloudflare, Tailwind, Vitest, Playwright`
 
 ### Task 2: Kystlys-tema og landingsside-slice
 
@@ -78,7 +80,7 @@
 - [ ] **Step 1: Skriv e2e-testene** i `e2e/landing.spec.ts`:
 
 ```ts
-test('forsiden viser MøtOpp på norsk', async ({ page }) => {
+test('home page shows MøtOpp in Norwegian', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
 	await expect(page).toHaveTitle('MøtOpp');
@@ -88,14 +90,14 @@ test('forsiden viser MøtOpp på norsk', async ({ page }) => {
 		.toHaveAttribute('href', 'https://www.meetup.com/ksuitf/');
 });
 
-test('ingen horisontal scroll på mobil', async ({ page }) => {
+test('no horizontal scroll on mobile', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 800 });
 	await page.goto('/');
 	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 	expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('ukjent side gir norsk 404', async ({ page }) => {
+test('unknown page returns Norwegian 404', async ({ page }) => {
 	const res = await page.goto('/finnes-ikke');
 	expect(res?.status()).toBe(404);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fant ikke siden');
@@ -115,7 +117,7 @@ test('ukjent side gir norsk 404', async ({ page }) => {
   - `+page.svelte`: kun `import { LandingPage } from '$features/landing'` + `<LandingPage />`.
   - `+error.svelte`: bruker `page` fra `$app/state`. 404 → h1 «Fant ikke siden», «Siden finnes ikke, eller den er flyttet.»; ellers h1 «Noe gikk galt», «Prøv igjen om litt. Hvis feilen vedvarer, si ifra til arrangøren.» Begge med lenke «Til forsiden» → `/`. Viser aldri `page.error.message` rått.
 - [ ] **Step 5:** `pnpm test:e2e` → PASS. Se på siden i nettleser på 375 px og 1280 px.
-- [ ] **Step 6:** Commit: `feat(landing): Kystlys-tema og landingsside`
+- [ ] **Step 6:** Commit: `feat(landing): Kystlys theme and landing page`
 
 ### Task 3: `parseSiteUrl` i `$shared/config`
 
@@ -139,7 +141,7 @@ expect(() => parseSiteUrl('ftp://motopp.no')).toThrow(/PUBLIC_SITE_URL/);
 - [ ] **Step 2:** `pnpm test src/shared/config.test.ts` → FAIL.
 - [ ] **Step 3:** Implementer med `new URL(raw)`; godta kun `http:`/`https:`; returner `url.origin`.
 - [ ] **Step 4:** `pnpm test` → PASS.
-- [ ] **Step 5:** Commit: `feat(shared): parseSiteUrl fra PUBLIC_SITE_URL`
+- [ ] **Step 5:** Commit: `feat(shared): parseSiteUrl from PUBLIC_SITE_URL`
 
 ### Task 4: Slice-grenser i ESLint
 
@@ -163,7 +165,7 @@ expect(await errors(`import { LandingPage } from '$features/landing';`, 'src/sha
 - [ ] **Step 2:** `pnpm test src/shared/architecture.test.ts` → FAIL (ingen regler ennå). Bekreft mot `eslint-plugin-boundaries` sin dokumentasjon for v7 hvilken regel som håndterer entry-point (`boundaries/entry-point` / `boundaries/element-types` eller nyere `boundaries/dependencies`).
 - [ ] **Step 3:** Konfigurer regler i `eslint.config.js` (gjelder `.ts` og `.svelte`).
 - [ ] **Step 4:** `pnpm test` og `pnpm lint` → PASS (eksisterende kode bryter ingen regler).
-- [ ] **Step 5:** Commit: `chore(lint): håndhev slice-grenser med eslint-plugin-boundaries`
+- [ ] **Step 5:** Commit: `chore(lint): enforce slice boundaries with eslint-plugin-boundaries`
 
 ### Task 5: CI og deploy
 
@@ -175,5 +177,5 @@ expect(await errors(`import { LandingPage } from '$features/landing';`, 'src/sha
   - Jobb `preview` (needs `verify`, kun PR fra samme repo): `pnpm wrangler versions upload`; preview-URL vises i loggen.
 - [ ] **Step 2:** README: hva MøtOpp er, krav (Node 26, pnpm), kommandoer, miljøvariabler, nødvendige GitHub-secrets/variabler, lenke til spesifikasjon og veikart.
 - [ ] **Step 3:** Lokal sluttsjekk: `pnpm lint && pnpm check && pnpm test && pnpm build && pnpm test:e2e` grønt; `git log --format='%ae %ce' main..` uten `kontali`.
-- [ ] **Step 4:** Commit: `ci: lint, typesjekk, tester og deploy til Cloudflare Workers`
+- [ ] **Step 4:** Commit: `ci: lint, typecheck, tests and deploy to Cloudflare Workers`
 - [ ] **Step 5 (krever bruker):** Brukeren oppretter GitHub-repo på privat konto, legger til secrets/variabel og Cloudflare-konto. Deretter push gren → PR → CI grønn → merge → verifiser at `*.workers.dev` viser landingssiden. Oppdater `.wolf/STATUS.md`.
