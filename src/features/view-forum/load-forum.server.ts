@@ -1,14 +1,21 @@
 import type { Db } from '#shared/supabase/client.ts';
-import type { ForumDetails } from './types';
+import { splitEvents } from './split-events';
+import type { ForumPageData } from './types';
 
 /**
- * One active forum by slug, or null if it does not exist or is inactive
- * (RLS hides inactive forums, so both look the same to visitors).
+ * One active forum by slug with its visible meetings, or null if the forum does not
+ * exist or is inactive (RLS hides inactive forums and draft meetings).
  */
-export async function loadForum(db: Db, slug: string): Promise<ForumDetails | null> {
+export async function loadForumPage(
+	db: Db,
+	slug: string,
+	now: Date
+): Promise<ForumPageData | null> {
 	const { data, error } = await db
 		.from('forums')
-		.select('slug, name, description')
+		.select(
+			'slug, name, description, events(slug, title, starts_at, ends_at, venue_name, status, is_historical, manual_attendee_count)'
+		)
 		.eq('slug', slug)
 		.maybeSingle();
 
@@ -16,6 +23,8 @@ export async function loadForum(db: Db, slug: string): Promise<ForumDetails | nu
 		// Details go to the server log only; the visitor sees the generic error page.
 		throw new Error(`Could not load forum: ${error.code} ${error.message}`, { cause: error });
 	}
+	if (!data) return null;
 
-	return data;
+	const { events, ...forum } = data;
+	return { forum, ...splitEvents(events ?? [], now) };
 }

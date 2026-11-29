@@ -17,11 +17,47 @@ test('inactive forum returns Norwegian 404', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fant ikke siden');
 });
 
-test('mixed-case forum URL redirects to the lowercase URL', async ({ page }) => {
-	const res = await page.goto('/KSUITF');
-	expect(res?.request().redirectedFrom()?.url()).toMatch(/\/KSUITF$/);
-	expect(new URL(page.url()).pathname).toBe('/ksuitf');
+test('mixed-case URL redirects with 308 to the lowercase URL and keeps the query', async ({
+	page,
+	request
+}) => {
+	const res = await request.get('/KSUITF?kilde=qr', { maxRedirects: 0 });
+	expect(res.status()).toBe(308);
+	expect(new URL(res.headers()['location'], 'http://x').pathname).toBe('/ksuitf');
+	expect(new URL(res.headers()['location'], 'http://x').search).toBe('?kilde=qr');
+
+	await page.goto('/KSUITF?kilde=qr');
+	expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/ksuitf?kilde=qr');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('KSU IT-Forum');
+});
+
+test('forum page lists upcoming meetings, soonest first, without drafts', async ({ page }) => {
+	await page.goto('/ksuitf');
+	const upcoming = page.getByRole('region', { name: 'Kommende møter' });
+	await expect(upcoming.getByRole('heading', { level: 3 })).toHaveText([
+		'Julemøte med lynforedrag',
+		'Avlyst møte'
+	]);
+	await expect(upcoming.getByText('Avlyst', { exact: true })).toBeVisible();
+	await expect(page.getByText('Hemmelig utkast')).toHaveCount(0);
+	await expect(upcoming.getByRole('link', { name: /Julemøte med lynforedrag/ })).toHaveAttribute(
+		'href',
+		'/ksuitf/julemote'
+	);
+});
+
+test('forum page lists past meetings with attendee count', async ({ page }) => {
+	await page.goto('/ksuitf');
+	const past = page.getByRole('region', { name: 'Tidligere møter' });
+	await expect(past.getByRole('heading', { level: 3 })).toHaveText(['Vårmøte 2026']);
+	await expect(past.getByText('42 deltakere')).toBeVisible();
+});
+
+test('forum without past meetings says so', async ({ page }) => {
+	await page.goto('/testforum');
+	await expect(
+		page.getByRole('region', { name: 'Tidligere møter' }).getByText('Ingen tidligere møter.')
+	).toBeVisible();
 });
 
 test('forum page has no horizontal scroll on mobile', async ({ page }) => {

@@ -1,1 +1,1 @@
-export { loadForum } from './load-forum.server';
+export { loadForumPage } from './load-forum.server';
