@@ -16,3 +16,5 @@ bun.lockb
 AGENTS.md
 CLAUDE.md
 worker-configuration.d.ts
+src/shared/supabase/database.types.ts
+supabase/.temp/

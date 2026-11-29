@@ -11,7 +11,15 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['.wolf/', '.claude/', '.codex/', 'worker-configuration.d.ts'] },
+	{
+		ignores: [
+			'.wolf/',
+			'.claude/',
+			'.codex/',
+			'worker-configuration.d.ts',
+			'src/shared/supabase/database.types.ts'
+		]
+	},
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,
