@@ -7,7 +7,7 @@ A shared portal for professional forums in Kristiansund (first out: KSU IT-Forum
 
 ## Stack
 
-SvelteKit 3 (Svelte 5, TypeScript) on Cloudflare Workers, Tailwind CSS v4 with theme tokens, Vitest, Playwright. Later steps add Supabase, Scaleway Transactional Email and Sentry.
+SvelteKit 3 (Svelte 5, TypeScript) on Cloudflare Workers, Tailwind CSS v4 with theme tokens, Supabase (Postgres, RLS) read server-side with the publishable key, Vitest, Playwright, pgTAP. Later steps add Scaleway Transactional Email and Sentry.
 
 ## Code organisation: vertical slices
 
@@ -17,19 +17,26 @@ src/
   features/   one folder per use case (UI, server logic, e-mail templates, tests)
   shared/     infrastructure without domain rules (theme, config, UI primitives)
   env.ts      environment variables (validated at build and startup)
+  hooks.server.ts  one Supabase client per request on locals.db
+supabase/
+  migrations/ schema changes (the only way to change the schema)
+  tests/      pgTAP tests (RLS, grants, constraints)
+  seed.sql    local test data only
 ```
 
-- Import a slice through its entry point: `import { LandingPage } from '#features/landing'`.
+- Import a slice through its entry points: components from `#features/portal`, server loaders from `#features/portal/server`.
 - Import shared code with the file extension: `import { parseSiteUrl } from '#shared/config.ts'`.
 - `pnpm lint` fails if a slice reaches into another slice's internals or if `shared/` imports a slice.
 
 ## Getting started
 
-Requires Node 26 and pnpm 11.
+Requires Node 26, pnpm 11 and Docker (for the local Supabase stack).
 
 ```sh
 pnpm install
 cp .env.example .env
+pnpm db:start   # local Supabase on ports 553xx
+pnpm db:env     # writes SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env
 pnpm dev
 ```
 
@@ -43,22 +50,32 @@ pnpm dev
 | `pnpm check`                 | Type check (svelte-check)                            |
 | `pnpm test`                  | Unit tests (Vitest)                                  |
 | `pnpm test:e2e`              | End-to-end tests (Playwright, `*.e2e.ts`)            |
+| `pnpm db:start` / `db:stop`  | Start / stop the local Supabase stack                |
+| `pnpm db:reset`              | Recreate the local DB from migrations + seed         |
+| `pnpm db:test`               | pgTAP tests                                          |
+| `pnpm db:env`                | Write local Supabase URL and key to `.env`           |
+| `pnpm db:types`              | Regenerate `src/shared/supabase/database.types.ts`   |
+
+New migration: `pnpm supabase migration new <name>`, then `pnpm db:reset && pnpm db:test && pnpm db:types`.
 
 ## Environment variables
 
-| Name              | Where                                                                                  | Example             |
-| ----------------- | -------------------------------------------------------------------------------------- | ------------------- |
-| `PUBLIC_SITE_URL` | Build: `.env` locally, env in CI. Worker runtime: `--var` (preview script, deploy job) | `https://motopp.no` |
+| Name                       | Where                                                                                  | Example                     |
+| -------------------------- | -------------------------------------------------------------------------------------- | --------------------------- |
+| `PUBLIC_SITE_URL`          | Build: `.env` locally, env in CI. Worker runtime: `--var` (preview script, deploy job) | `https://motopp.no`         |
+| `SUPABASE_URL`             | Server-only. `.env` locally (`pnpm db:env`); repo variable + `--var` in production     | `https://<ref>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Server-only. Publishable key (never the secret key); RLS applies                       | `sb_publishable_…`          |
 
-`PUBLIC_SITE_URL` is never hardcoded. It is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
+None of these are hardcoded. It is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check, unit and e2e tests on every pull request and push. Pushes to `main` deploy to Cloudflare Workers; pull requests from this repository get a preview version.
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, pgTAP, type check, unit and e2e tests (against a local Supabase stack) on every pull request and push. Pushes to `main` apply new migrations to the hosted database (`supabase db push`) and then deploy to Cloudflare Workers; pull requests from this repository get a preview version.
 
 Required repository settings:
 
-- Secrets: `CLOUDFLARE_API_TOKEN` (Workers edit permission), `CLOUDFLARE_ACCOUNT_ID`
+- Secrets: `CLOUDFLARE_API_TOKEN` (Workers edit permission), `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN` (scoped to the project: Project Settings, API Keys, API Key Secrets — Read), `SUPABASE_DB_PASSWORD`
+- Variables `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (required for deploy)
 - Variable `PUBLIC_SITE_URL` (required for deploy, e.g. `https://motopp.no`)
 - Variable `PREVIEW_SITE_URL` (optional; enables preview versions for pull requests)
 - Environment: `production`
