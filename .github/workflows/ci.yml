@@ -7,10 +7,11 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main: it may be migrating the production database.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  # Build-time value; the Worker's runtime value comes from wrangler.jsonc vars.
+  # Build-time value for verify; the Worker gets its runtime value via --var.
   PUBLIC_SITE_URL: http://localhost:4173
 
 jobs:
@@ -25,6 +26,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # Local Supabase stack (Docker) for pgTAP and e2e.
+      - run: pnpm db:start
+      - run: pnpm db:test
+      - run: pnpm db:env
+      - name: Generated database types are up to date
+        run: pnpm db:types && git diff --exit-code src/shared/supabase/database.types.ts
       - run: pnpm check
       - run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
@@ -37,12 +44,20 @@ jobs:
     environment: production
     env:
       PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     steps:
-      - name: Require PUBLIC_SITE_URL repository variable
-        if: env.PUBLIC_SITE_URL == ''
+      - name: Require repository variables
         run: |
-          echo "::error::Set the repository variable PUBLIC_SITE_URL (e.g. https://motopp.no) before deploying."
-          exit 1
+          missing=0
+          for name in PUBLIC_SITE_URL SUPABASE_PROJECT_REF SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set the repository variable $name before deploying."
+              missing=1
+            fi
+          done
+          exit $missing
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
@@ -51,8 +66,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # Secrets only on the step that needs them, not on setup/install steps.
-      - run: pnpm wrangler deploy --var "PUBLIC_SITE_URL:${PUBLIC_SITE_URL}"
+      # Apply new migrations to the hosted database before the new code goes live.
+      # Secrets only on the steps that need them, not on setup/install steps.
+      - run: pnpm supabase db push --remote="$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      - run: >-
+          pnpm wrangler deploy
+          --var "PUBLIC_SITE_URL:${PUBLIC_SITE_URL}"
+          --var "SUPABASE_URL:${SUPABASE_URL}"
+          --var "SUPABASE_PUBLISHABLE_KEY:${SUPABASE_PUBLISHABLE_KEY}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -60,7 +84,7 @@ jobs:
   preview:
     needs: verify
     # Opt-in: runs only when PREVIEW_SITE_URL is set. Secrets are not available to
-    # pull requests from forks.
+    # pull requests from forks. Reads the production database (public data, RLS applies).
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -68,6 +92,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PUBLIC_SITE_URL: ${{ vars.PREVIEW_SITE_URL }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -78,7 +104,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # Prints a preview URL for this version without making it live.
-      - run: pnpm wrangler versions upload --var "PUBLIC_SITE_URL:${PUBLIC_SITE_URL}"
+      - run: >-
+          pnpm wrangler versions upload
+          --var "PUBLIC_SITE_URL:${PUBLIC_SITE_URL}"
+          --var "SUPABASE_URL:${SUPABASE_URL}"
+          --var "SUPABASE_PUBLISHABLE_KEY:${SUPABASE_PUBLISHABLE_KEY}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
