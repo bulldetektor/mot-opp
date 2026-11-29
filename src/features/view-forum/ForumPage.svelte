@@ -18,6 +18,13 @@
 		<h1 class="font-title text-4xl font-bold sm:text-5xl">{forum.name}</h1>
 		<!-- Plain text: never render forum text as HTML. -->
 		<p class="text-lg whitespace-pre-line text-muted">{forum.description}</p>
+		<a
+			href={resolve('/[forum]/calendar.ics', { forum: forum.slug })}
+			class="inline-block text-sm font-semibold text-accent underline"
+			data-sveltekit-reload
+		>
+			Abonner på kalenderen
+		</a>
 	</div>
 
 	<EventList
