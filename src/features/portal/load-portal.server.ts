@@ -9,7 +9,8 @@ export async function loadPortal(db: Db): Promise<{ forums: ForumSummary[] }> {
 	const { data, error } = await db.from('forums').select('slug, name, description').order('name');
 
 	if (error) {
-		throw new Error('Could not load forums', { cause: error });
+		// Details go to the server log only; the visitor sees the generic error page.
+		throw new Error(`Could not load forums: ${error.code} ${error.message}`, { cause: error });
 	}
 
 	return { forums: data };

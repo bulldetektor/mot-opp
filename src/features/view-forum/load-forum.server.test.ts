@@ -24,7 +24,12 @@ describe('loadForum', () => {
 	});
 
 	it('fails when the database errors', async () => {
-		const db = dbReturning({ data: null, error: { message: 'connection refused' } });
-		await expect(loadForum(db, 'ksuitf')).rejects.toThrow('Could not load forum');
+		const db = dbReturning({
+			data: null,
+			error: { code: 'PGRST000', message: 'connection refused' }
+		});
+		await expect(loadForum(db, 'ksuitf')).rejects.toThrow(
+			'Could not load forum: PGRST000 connection refused'
+		);
 	});
 });

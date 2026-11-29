@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main: it may be migrating the production database.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   # Build-time value for verify; the Worker gets its runtime value via --var.

@@ -66,7 +66,7 @@ New migration: `pnpm supabase migration new <name>`, then `pnpm db:reset && pnpm
 | `SUPABASE_URL`             | Server-only. `.env` locally (`pnpm db:env`); repo variable + `--var` in production     | `https://<ref>.supabase.co` |
 | `SUPABASE_PUBLISHABLE_KEY` | Server-only. Publishable key (never the secret key); RLS applies                       | `sb_publishable_…`          |
 
-None of these are hardcoded. It is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
+None of these are hardcoded. Each is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
 
 ## CI/CD
 
@@ -74,7 +74,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, pgTAP, type check, unit a
 
 Required repository settings:
 
-- Secrets: `CLOUDFLARE_API_TOKEN` (Workers edit permission), `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN` (scoped to the project: Project Settings, API Keys, API Key Secrets — Read), `SUPABASE_DB_PASSWORD`
+- Secrets: `CLOUDFLARE_API_TOKEN` (Workers edit permission), `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN` (scoped token for this project only, with the permissions `supabase db push --help` lists: database write, database pooling config read, projects read), `SUPABASE_DB_PASSWORD`
 - Variables `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (required for deploy)
 - Variable `PUBLIC_SITE_URL` (required for deploy, e.g. `https://motopp.no`)
 - Variable `PREVIEW_SITE_URL` (optional; enables preview versions for pull requests)

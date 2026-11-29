@@ -13,7 +13,8 @@ export async function loadForum(db: Db, slug: string): Promise<ForumDetails | nu
 		.maybeSingle();
 
 	if (error) {
-		throw new Error('Could not load forum', { cause: error });
+		// Details go to the server log only; the visitor sees the generic error page.
+		throw new Error(`Could not load forum: ${error.code} ${error.message}`, { cause: error });
 	}
 
 	return data;

@@ -18,7 +18,12 @@ describe('loadPortal', () => {
 	});
 
 	it('fails instead of showing an empty list when the database errors', async () => {
-		const db = dbReturning({ data: null, error: { message: 'connection refused' } });
-		await expect(loadPortal(db)).rejects.toThrow('Could not load forums');
+		const db = dbReturning({
+			data: null,
+			error: { code: 'PGRST000', message: 'connection refused' }
+		});
+		await expect(loadPortal(db)).rejects.toThrow(
+			'Could not load forums: PGRST000 connection refused'
+		);
 	});
 });
