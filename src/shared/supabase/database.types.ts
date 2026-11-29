@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "forums": {
+            "events": {
+                  Row: {
+                    "created_at": string,"description_json": NonNullable<Json>,"ends_at": string,"forum_id": string,"id": string,"invitation_sent_at": string | null,"is_historical": boolean,"manual_attendee_count": number | null,"map_url": string | null,"reminder_sent_at": string | null,"slug": string,"starts_at": string,"status": string,"title": string,"venue_address": string,"venue_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at": string,"forum_id": string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"reminder_sent_at"?: string | null,"slug": string,"starts_at": string,"status"?: string,"title": string,"venue_address"?: string,"venue_name"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at"?: string,"forum_id"?: string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"reminder_sent_at"?: string | null,"slug"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"venue_address"?: string,"venue_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_forum_id_fkey"
+      columns: ["forum_id"]
+isOneToOne: false
+      referencedRelation: "forums"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"forums": {
                   Row: {
                     "accent_color": string | null,"created_at": string,"description": string,"id": string,"is_active": boolean,"logo_path": string | null,"name": string,"reply_to": string | null,"sender_name": string,"slug": string,"theme": string
                   }
