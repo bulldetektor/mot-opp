@@ -20,3 +20,31 @@
 		@apply bg-bg font-body text-ink;
 	}
 }
+
+/* Rendered rich text (meeting descriptions): the allowed elements from spec §7. */
+@layer components {
+	.rich-text h2 {
+		@apply font-title text-2xl font-bold;
+	}
+	.rich-text h3 {
+		@apply font-title text-xl font-bold;
+	}
+	.rich-text ul {
+		@apply list-disc space-y-1 pl-6;
+	}
+	.rich-text ol {
+		@apply list-decimal space-y-1 pl-6;
+	}
+	.rich-text a {
+		@apply text-accent underline;
+	}
+	.rich-text blockquote {
+		@apply border-l-4 border-line pl-4 text-muted italic;
+	}
+	.rich-text hr {
+		@apply border-line;
+	}
+	.rich-text img {
+		@apply h-auto max-w-full rounded-card;
+	}
+}

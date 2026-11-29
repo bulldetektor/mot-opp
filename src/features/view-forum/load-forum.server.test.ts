@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Db } from '#shared/supabase/client.ts';
-import { loadForum } from './load-forum.server';
+import { loadForumPage } from './load-forum.server';
+
+const now = new Date('2026-06-01T12:00:00Z');
 
 /** A stand-in for db.from('forums').select(...).eq(...).maybeSingle() resolving to `result`. */
 function dbReturning(result: { data: unknown; error: unknown }): Db {
@@ -11,16 +13,35 @@ function dbReturning(result: { data: unknown; error: unknown }): Db {
 	} as unknown as Db;
 }
 
-describe('loadForum', () => {
-	it('returns the forum', async () => {
+describe('loadForumPage', () => {
+	it('returns the forum with its meetings split into upcoming and past', async () => {
 		const forum = { slug: 'ksuitf', name: 'KSU IT-Forum', description: 'Om forumet' };
-		await expect(loadForum(dbReturning({ data: forum, error: null }), 'ksuitf')).resolves.toEqual(
-			forum
+		const events = [
+			{
+				slug: 'snart',
+				title: 'Snart',
+				starts_at: '2026-07-01T17:00:00Z',
+				ends_at: '2026-07-01T19:00:00Z',
+				venue_name: '',
+				status: 'published',
+				is_historical: false,
+				manual_attendee_count: null
+			}
+		];
+		const page = await loadForumPage(
+			dbReturning({ data: { ...forum, events }, error: null }),
+			'ksuitf',
+			now
 		);
+		expect(page?.forum).toEqual(forum);
+		expect(page?.upcoming.map((e) => e.slug)).toEqual(['snart']);
+		expect(page?.past).toEqual([]);
 	});
 
 	it('returns null when the forum does not exist or is inactive', async () => {
-		await expect(loadForum(dbReturning({ data: null, error: null }), 'nope')).resolves.toBeNull();
+		await expect(
+			loadForumPage(dbReturning({ data: null, error: null }), 'nope', now)
+		).resolves.toBeNull();
 	});
 
 	it('fails when the database errors', async () => {
@@ -28,7 +49,7 @@ describe('loadForum', () => {
 			data: null,
 			error: { code: 'PGRST000', message: 'connection refused' }
 		});
-		await expect(loadForum(db, 'ksuitf')).rejects.toThrow(
+		await expect(loadForumPage(db, 'ksuitf', now)).rejects.toThrow(
 			'Could not load forum: PGRST000 connection refused'
 		);
 	});

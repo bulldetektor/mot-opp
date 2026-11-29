@@ -5,4 +5,4 @@
 	let { data }: PageProps = $props();
 </script>
 
-<ForumPage forum={data.forum} />
+<ForumPage forum={data.forum} upcoming={data.upcoming} past={data.past} />
