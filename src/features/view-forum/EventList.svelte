@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatDate, formatTimeRange } from '#shared/format/oslo-time.ts';
+	import { formatWhen } from '#shared/format/oslo-time.ts';
 	import type { EventSummary } from './types';
 
 	let {
@@ -36,8 +36,9 @@
 							{/if}
 						</div>
 						<p class="text-muted">
-							<span class="inline-block first-letter:uppercase">{formatDate(event.startsAt)}</span>
-							· kl. {formatTimeRange(event.startsAt, event.endsAt)}
+							<span class="inline-block first-letter:uppercase">
+								{formatWhen(event.startsAt, event.endsAt)}
+							</span>
 							{#if event.venueName}· {event.venueName}{/if}
 						</p>
 						{#if event.attendeeCount !== null}

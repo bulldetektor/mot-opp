@@ -38,3 +38,16 @@ function formatTime(iso: string): string {
 export function formatTimeRange(startIso: string, endIso: string): string {
 	return `${formatTime(startIso)}–${formatTime(endIso)}`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * When a meeting takes place, e.g. "torsdag 15. januar 2026 kl. 18:00–20:30".
+ * Meetings of 24 hours or more show both dates, so they never look like one evening.
+ */
+export function formatWhen(startIso: string, endIso: string): string {
+	if (new Date(endIso).getTime() - new Date(startIso).getTime() >= DAY_MS) {
+		return `${formatDate(startIso)} kl. ${formatTime(startIso)} – ${formatDate(endIso)} kl. ${formatTime(endIso)}`;
+	}
+	return `${formatDate(startIso)} kl. ${formatTimeRange(startIso, endIso)}`;
+}

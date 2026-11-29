@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatDate, formatTimeRange } from '#shared/format/oslo-time.ts';
+	import { formatWhen } from '#shared/format/oslo-time.ts';
 	import type { EventDetails } from './types';
 
 	let { event }: { event: EventDetails } = $props();
@@ -30,8 +30,7 @@
 		<div>
 			<dt class="text-sm text-muted">Når</dt>
 			<dd>
-				<span class="block first-letter:uppercase">{formatDate(event.startsAt)}</span>
-				<span>kl. {formatTimeRange(event.startsAt, event.endsAt)}</span>
+				<span class="block first-letter:uppercase">{formatWhen(event.startsAt, event.endsAt)}</span>
 			</dd>
 		</div>
 		{#if event.venueName || event.venueAddress}
