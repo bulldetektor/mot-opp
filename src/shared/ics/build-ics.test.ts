@@ -64,6 +64,26 @@ describe('buildIcs', () => {
 		expect(unfold(ics)).toContain(`\r\nSUMMARY:${escaped}\r\n`);
 	});
 
+	it('never lets control characters start a new calendar property', () => {
+		const hostile = {
+			...winter,
+			title: 'Møte\rATTENDEE:mailto:x@evil.example',
+			description: 'a\r\nb\u0000c\u001bd',
+			url: 'https://motopp.no/x\r\nX-EVIL:1',
+			uid: 'abc\n@motopp'
+		};
+		const ics = buildIcs('KSU IT-Forum', [hostile], generatedAt);
+		// Only CRLF line breaks, and no line that starts a property other than the expected ones.
+		// eslint-disable-next-line no-control-regex
+		expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\r\n\u0000-\u0008\u000b-\u001f\u007f]/);
+		const properties = unfold(ics)
+			.split('\r\n')
+			.map((l) => l.split(/[:;]/)[0]);
+		expect(properties).not.toContain('ATTENDEE');
+		expect(properties).not.toContain('X-EVIL');
+		expect(unfold(ics)).toContain('\r\nDESCRIPTION:a\\nbcd\r\n');
+	});
+
 	it('marks cancelled meetings', () => {
 		const ics = buildIcs('KSU IT-Forum', [{ ...winter, cancelled: true }], generatedAt);
 		expect(ics).toContain('\r\nSTATUS:CANCELLED\r\n');

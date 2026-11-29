@@ -24,12 +24,23 @@ function utc(value: string | Date): string {
 		.replace(/\.\d{3}/, '');
 }
 
+// Control characters other than tab; a raw CR or LF could start a new property.
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000a-\u001f\u007f]/g;
+
+/** TEXT values: escape per RFC 5545, line breaks become \n, other controls are removed. */
 function escapeText(value: string): string {
 	return value
 		.replace(/\\/g, '\\\\')
 		.replace(/;/g, '\\;')
 		.replace(/,/g, '\\,')
-		.replace(/\r?\n/g, '\\n');
+		.replace(/\r\n|\r|\n/g, '\\n')
+		.replace(CONTROL, '');
+}
+
+/** URI and UID values have no escaping; strip control characters entirely. */
+function stripControls(value: string): string {
+	return value.replace(CONTROL, '');
 }
 
 function utf8Length(char: string): number {
@@ -62,13 +73,13 @@ function fold(line: string): string[] {
 function eventLines(event: IcsEvent, stamp: string): string[] {
 	return [
 		'BEGIN:VEVENT',
-		`UID:${event.uid}`,
+		`UID:${stripControls(event.uid)}`,
 		`DTSTAMP:${stamp}`,
 		`DTSTART:${utc(event.startsAt)}`,
 		`DTEND:${utc(event.endsAt)}`,
 		`SUMMARY:${escapeText(event.title)}`,
 		`LOCATION:${escapeText(event.location)}`,
-		`URL:${event.url}`,
+		`URL:${stripControls(event.url)}`,
 		`DESCRIPTION:${escapeText(event.description)}`,
 		`STATUS:${event.cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
 		'END:VEVENT'
