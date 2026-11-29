@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { parseSiteUrl } from './config';
+import { parseOrigin, parseRequired, parseSiteUrl } from './config';
+
+describe('parseOrigin', () => {
+	it('returns the origin of a local Supabase URL', () => {
+		expect(parseOrigin('SUPABASE_URL', 'http://127.0.0.1:55321')).toBe('http://127.0.0.1:55321');
+	});
+
+	it('names the variable when the value is missing or invalid', () => {
+		expect(() => parseOrigin('SUPABASE_URL', undefined)).toThrow(/SUPABASE_URL/);
+		expect(() => parseOrigin('SUPABASE_URL', 'not a url')).toThrow(/SUPABASE_URL/);
+	});
+});
+
+describe('parseRequired', () => {
+	it('returns a non-empty value', () => {
+		expect(parseRequired('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_x')).toBe('sb_publishable_x');
+	});
+
+	it('names the variable when the value is missing or blank', () => {
+		expect(() => parseRequired('SUPABASE_PUBLISHABLE_KEY', undefined)).toThrow(
+			/SUPABASE_PUBLISHABLE_KEY/
+		);
+		expect(() => parseRequired('SUPABASE_PUBLISHABLE_KEY', '  ')).toThrow(
+			/SUPABASE_PUBLISHABLE_KEY/
+		);
+	});
+});
 
 describe('parseSiteUrl', () => {
 	it('returns the origin without a trailing slash', () => {
