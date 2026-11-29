@@ -16,6 +16,22 @@ describe('lowercaseRedirectTarget', () => {
 		expect(target('/_app/immutable/Entry.js')).toBeNull();
 	});
 
+	it('leaves percent-escapes alone so æ/ø/å paths do not redirect forever', () => {
+		// Workers normalise escapes to uppercase; lowercasing them would redirect again.
+		expect(target('/ksuitf/julem%C3%B8te')).toBeNull();
+		expect(target('/KSUITF/julem%C3%B8te')).toBe('/ksuitf/julem%C3%B8te');
+	});
+
+	it('is idempotent: its own target never redirects again', () => {
+		for (const path of ['/KSUITF?kilde=qr', '/Ksuitf/M%c3%b8te', '/A%2fB']) {
+			const first = target(path);
+			expect(first).not.toBeNull();
+			const runtimeUrl = new URL(first!, 'http://localhost');
+			runtimeUrl.pathname = runtimeUrl.pathname.replace(/%[0-9a-f]{2}/gi, (m) => m.toUpperCase());
+			expect(lowercaseRedirectTarget(runtimeUrl)).toBeNull();
+		}
+	});
+
 	it('never produces a protocol-relative or backslash URL (open redirect)', () => {
 		const url = new URL('http://localhost/');
 		url.pathname = '//Evil.example/x';

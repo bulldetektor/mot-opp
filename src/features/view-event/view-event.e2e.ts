@@ -50,6 +50,18 @@ for (const path of [
 	});
 }
 
+test('meeting URL with Norwegian characters gives 404, not a redirect loop', async ({
+	page,
+	request
+}) => {
+	// Browsers may normalise the escape themselves; an HTTP client (like curl) does not.
+	const res = await request.get('/ksuitf/julem%C3%B8te', { maxRedirects: 0 });
+	expect(res.status()).toBe(404);
+
+	await page.goto('/ksuitf/julem%C3%B8te');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fant ikke siden');
+});
+
 test('calendar file of a draft returns 404', async ({ request }) => {
 	expect((await request.get('/ksuitf/utkast/calendar.ics')).status()).toBe(404);
 });
