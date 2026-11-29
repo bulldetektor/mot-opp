@@ -1,15 +1,26 @@
 import { expect, test } from '@playwright/test';
 
+// Needs the local Supabase stack with seed data (pnpm db:start && pnpm db:env).
+
 test('home page shows MøtOpp in Norwegian', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'nb');
 	await expect(page).toHaveTitle('MøtOpp');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('MøtOpp');
-	await expect(page.getByRole('heading', { name: 'KSU IT-Forum' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Se møter på Meetup' })).toHaveAttribute(
-		'href',
-		'https://www.meetup.com/ksuitf/'
-	);
+});
+
+test('home page lists active forums from the database by name', async ({ page }) => {
+	await page.goto('/');
+	const cards = page.getByRole('heading', { level: 3 });
+	await expect(cards).toHaveText(['KSU IT-Forum', 'Testforum']);
+	await expect(page.getByText('Arkivert forum')).toHaveCount(0);
+});
+
+test('forum card links to the forum page and shows its description', async ({ page }) => {
+	await page.goto('/');
+	const card = page.getByRole('link', { name: /KSU IT-Forum/ });
+	await expect(card).toHaveAttribute('href', '/ksuitf');
+	await expect(card).toContainText('Faglig forum for IT-folk i Kristiansund');
 });
 
 test('no horizontal scroll on mobile', async ({ page }) => {
