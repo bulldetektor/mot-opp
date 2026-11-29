@@ -4,11 +4,14 @@ import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 // Fixed command string, no user input.
-const status = JSON.parse(
-	execSync('pnpm exec supabase status -o json', { encoding: 'utf8' })
-) as Record<string, string | undefined>;
+const status =
+	(
+		JSON.parse(
+			execSync('pnpm exec supabase status --output-format json', { encoding: 'utf8' })
+		) as { env?: Record<string, string | undefined> }
+	).env ?? {};
 
-/** .env name -> field in `supabase status -o json` */
+/** .env name -> field in `env` of `supabase status --output-format json` */
 const mapping = {
 	SUPABASE_URL: 'API_URL',
 	SUPABASE_PUBLISHABLE_KEY: 'PUBLISHABLE_KEY'

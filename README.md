@@ -35,7 +35,7 @@ Requires Node 26, pnpm 11 and Docker (for the local Supabase stack).
 ```sh
 pnpm install
 cp .env.example .env
-pnpm db:start   # local Supabase on ports 553xx
+pnpm db:start   # local Supabase (experimental fast stack, port picked per project)
 pnpm db:env     # writes SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env
 pnpm dev
 ```
@@ -57,6 +57,8 @@ pnpm dev
 | `pnpm db:types`              | Regenerate `src/shared/supabase/database.types.ts`   |
 
 New migration: `pnpm supabase migration new <name>`, then `pnpm db:reset && pnpm db:test && pnpm db:types`.
+
+The local stack is Supabase's experimental stack (`experimental.stack` in `supabase/config.jsonc`): each project, worktree or branch gets its own database and ports, so it runs next to other local Supabase projects. Its commands may change between CLI releases. Keep `supabase/supabase.lock` committed; in CI, `supabase start` fails if it is out of date.
 
 ## Environment variables
 
