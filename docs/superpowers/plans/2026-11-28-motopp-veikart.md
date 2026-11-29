@@ -31,7 +31,7 @@ Koden organiseres etter **brukstilfelle**, ikke etter teknisk lag. Det finnes in
 src/
   routes/                 # kun tynn ruting: +page.svelte / +page.server.ts / +server.ts
                           # som kaller én slice. Ingen forretningslogikk her.
-  features/               # alias $features
+  features/               # import: #features/<slice> (kun index.ts)
     join-forum/           # én slice = ett brukstilfelle
       join-forum.server.ts    # handler: validering, DB-kall, e-post
       JoinForumForm.svelte    # UI som bare denne slicen bruker
@@ -41,7 +41,7 @@ src/
     rsvp/
     send-invitation/
     ...
-  shared/                 # alias $shared — kun teknisk infrastruktur uten domeneregler
+  shared/                 # import: #shared/<sti>.<ext> — kun teknisk infrastruktur uten domeneregler
     supabase/  email/  tokens/  theme/  ui/
 supabase/migrations/      # én migrering per slice-behov, navngitt etter slicen
 ```
@@ -49,11 +49,11 @@ supabase/migrations/      # én migrering per slice-behov, navngitt etter slicen
 Regler:
 
 1. **Én slice eier hele brukstilfellet** fra skjema/rute til SQL: validering, spørringer, mal og tester ligger i samme mappe. En slice skal kunne leses, endres og slettes uten å lete andre steder.
-2. **Ruter er tynne.** `src/routes/**` importerer fra nøyaktig én slice (pluss `$shared`) og videresender `load`/`actions`.
+2. **Ruter er tynne.** `src/routes/**` importerer fra nøyaktig én slice (pluss `#shared`) og videresender `load`/`actions`.
 3. **Slicer importerer ikke hverandres innmat.** Trenger en slice noe fra en annen, går det via den andres `index.ts` — og bare når det er samme domeneregel (f.eks. `send-invitation` bruker RSVP-lenken fra `rsvp`). Ellers: dupliser heller noen linjer.
 4. **`shared/` er for infrastruktur, ikke domene:** Supabase-klient, `EmailSender`, HMAC-tokens, tema-tokens, generiske UI-primitiver (knapp, felt). Noe flyttes hit først når en tredje slice trenger det.
 5. **Ingen felles datalag.** Hver slice skriver sine egne spørringer mot Supabase (typene genereres fra skjemaet). Databasen, RLS og pgTAP-testene er den delte kontrakten.
-6. **Håndheves i CI:** ESLint-regel (`no-restricted-imports`/`import/no-restricted-paths`) som stopper import på tvers av slicer utenom `index.ts`, og import av `$features` fra `$shared`.
+6. **Håndheves i CI:** `eslint-plugin-boundaries` (`boundaries/dependencies` + `boundaries/no-unknown-files`) stopper import på tvers av slicer utenom `index.ts`, og import av slicer fra `src/shared`. Rotfiler i `src/` (hooks, `env.ts`) har samme rettigheter som ruter. Testet i `src/shared/architecture.test.ts`.
 
 Dette passer med den stegvise leveransen: hvert steg i tabellen under legger til én eller noen få slicer, og rører i liten grad eksisterende.
 
@@ -105,6 +105,8 @@ Slice-navnene er veiledende; endelig inndeling settes i hvert stegs detaljplan.
 | 13       | Sentry-prosjekt, R2-bøtte, staging-prosjekt, databehandleravtaler                                        |
 
 ## Steg 0 i detalj: skjelett + landingsside
+
+> **Merk (etter bygging):** Prosjektet ble generert med SvelteKit 3, ikke 2. Tabellen under er historisk. Gjeldende konvensjoner: ingen `svelte.config.js` (konfig i `vite.config.ts`); alias via `package.json` `imports` (`#features/<slice>`, `#shared/<sti>.<ext>`); miljøvariabler i `src/env.ts` (`defineEnvVars`, lest fra `$app/env/public|private`); e2e-tester ligger ved slicen som `*.e2e.ts`; interne lenker bruker `resolve()` fra `$app/paths`; `PUBLIC_SITE_URL` sendes til Workeren med `--var`, aldri hardkodet.
 
 **Mål:** kjørbar SvelteKit-app med Kystlys-tema og en statisk landingsside, deployet til Cloudflare Workers via CI.
 
