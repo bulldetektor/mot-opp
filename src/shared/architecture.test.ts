@@ -87,6 +87,18 @@ describe('slice boundaries', { timeout: 30_000 }, () => {
 		]);
 	});
 
+	it("lets a route's server load import a slice's server entry point", async () => {
+		const code = `export * from '#features/landing/server';`;
+		expect(await boundaryErrors(code, 'src/routes/fixture/+page.server.ts')).toEqual([]);
+	});
+
+	it("forbids shared code from importing a slice's server entry point", async () => {
+		const code = `export * from '#features/landing/server';`;
+		expect(await boundaryErrors(code, 'src/shared/fixture.ts')).toEqual([
+			expect.stringMatching(/^boundaries\/dependencies: /)
+		]);
+	});
+
 	it('forbids shared code from importing a slice by relative path', async () => {
 		const code = `export { LandingPage } from '../features/landing/index.ts';`;
 		expect(await boundaryErrors(code, 'src/shared/fixture.ts')).toEqual([

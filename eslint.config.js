@@ -76,7 +76,9 @@ export default defineConfig(
 							allow: {
 								to: [
 									{ element: { type: 'shared' } },
-									{ element: { type: 'feature', fileInternalPath: 'index.ts' } }
+									{
+										element: { type: 'feature', fileInternalPath: ['index.ts', 'index.server.ts'] }
+									}
 								]
 							}
 						},
@@ -85,7 +87,9 @@ export default defineConfig(
 							allow: {
 								to: [
 									{ element: { type: 'shared' } },
-									{ element: { type: 'feature', fileInternalPath: 'index.ts' } }
+									{
+										element: { type: 'feature', fileInternalPath: ['index.ts', 'index.server.ts'] }
+									}
 								]
 							}
 						},

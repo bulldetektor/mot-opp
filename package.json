@@ -4,6 +4,7 @@
 	"private": true,
 	"type": "module",
 	"imports": {
+		"#features/*/server": "./src/features/*/index.server.js",
 		"#features/*": "./src/features/*/index.js",
 		"#shared/*": "./src/shared/*"
 	},
