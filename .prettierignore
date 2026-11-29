@@ -1,0 +1,18 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# Tooling state and agent config
+.superpowers/
+.wolf/
+.claude/
+.codex/
+AGENTS.md
+CLAUDE.md
+worker-configuration.d.ts
