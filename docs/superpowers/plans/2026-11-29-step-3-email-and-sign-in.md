@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Decide the e-mail provider on evidence (spec §16.0), and let a person sign in with a magic link and edit their profile on `/meg`.
+**Goal:** Decide the e-mail provider on evidence (spec §16.0), and let a person sign in with a magic link and edit their profile on `/me`.
 
 **Architecture:** Two independent parts. **Part A** is a time-boxed spike against real Scaleway Transactional Email (TEM) that ends in a decision record; its code is throwaway and never merged. **Part B** builds sign-in on Supabase Auth and is provider-independent: locally every e-mail goes to the stack's Mailpit; in production Supabase Auth sends through the SMTP account chosen in Part A. The magic link goes to our own confirmation page, and the sign-in happens on a button press (POST), so mail scanners that open links cannot use up the link (spec §5, Supabase's "email prefetching" guidance). Sessions use `@supabase/ssr` cookies; `locals.db` becomes the signed-in user's client, so RLS sees `authenticated`.
 
 **Tech Stack:** As step 2, plus `@supabase/ssr`. Spike only: Scaleway TEM API, Scaleway Topics and Events (SNS-compatible webhooks), `@peculiar/x509` (certificate chain check on Workers).
 
-**Spec:** [../specs/2026-11-25-motopp-design.md](../specs/2026-11-25-motopp-design.md) §4 `profiles`, §5, §6 `/meg`, §8, §10, §12, §13, §16.0. Roadmap step 3: [2026-11-28-motopp-veikart.md](2026-11-28-motopp-veikart.md).
+**Spec:** [../specs/2026-11-25-motopp-design.md](../specs/2026-11-25-motopp-design.md) §4 `profiles`, §5, §6 `/me`, §8, §10, §12, §13, §16.0. Roadmap step 3: [2026-11-28-motopp-veikart.md](2026-11-28-motopp-veikart.md).
 
 ## Global Constraints
 
@@ -19,12 +19,13 @@
 - The response to «send me a link» is identical whether or not the address is known (spec §6: does not reveal who is a member).
 - Redirect targets after sign-in are same-origin paths only (no open redirect; reuse the rule from `#shared/url/lowercase-redirect.ts`: collapse leading slashes and backslashes).
 - Sign-in links never sign in on GET.
+- **All URLs are English** (user ruling 2026-12-05): paths and query parameters, e.g. `/log-in`, `/log-out`, `/auth/confirm`, `/me`, `/[forum]/join`, `/privacy`, `?next=`, `?source=`. UI copy stays Norwegian bokmål.
 
 ## Review Focus
 
 1. **Mail scanner opens the link first** (Outlook Safe Links, Defender) → the link still works for the person: GET only shows a page, sign-in happens on POST → e2e asserts that a GET leaves the person signed out and the link usable (Task B3).
 2. **Expired, reused or tampered link** → Norwegian page «Lenken er ugyldig eller utløpt» with «Send meg en ny lenke», never a raw Supabase error → e2e (Task B3).
-3. **`?neste=` used for phishing** (`//evil.example`, `https://evil.example`, `/\evil`) → after sign-in always a same-origin path, else `/meg` → unit tests (Task B2).
+3. **`?next=` used for phishing** (`//evil.example`, `https://evil.example`, `/\evil`) → after sign-in always a same-origin path, else `/me` → unit tests (Task B2).
 4. **Someone reads or edits another person's profile, or changes their own e-mail via the API** → RLS/column grants deny → pgTAP (Task B1).
 5. **E-mail flooding / rate limits** (same address requested repeatedly) → friendly «Vent litt før du ber om en ny lenke.» instead of an error page; same text for known and unknown addresses → e2e with Supabase's per-address limit (Task B3).
 
@@ -100,40 +101,41 @@ If 1–5 hold → Scaleway. If 3 or 4 fail → evaluate Resend (webhooks signed 
 - `createRequestDb(url, key, cookies: { getAll(): {name, value}[]; set(name, value, options): void }, setHeaders: (h: Record<string,string>) => void): Db` in `#shared/supabase/client.ts` using `createServerClient` from `@supabase/ssr` (cookie `path: '/'`, `httpOnly`, `secure` except on `http://localhost`, `sameSite: 'lax'`), keeping `db: { retry: false, timeout: 5_000 }`; auth options are left to `@supabase/ssr`, which stores the session in the cookies above. The `headers` passed to `setAll` (no-store cache headers) are applied to the response.
 - `hooks.server.ts`: `event.locals.db = createRequestDb(…)`; `event.locals.user = await getUser(event.locals.db)` where `getUser` uses `db.auth.getClaims()` and returns `{ id: string; email: string } | null` (no network call when there is no session cookie).
 - `App.Locals { db: Db; user: { id: string; email: string } | null }`.
-- `safeNextPath(raw: string | null, fallback = '/meg'): string` in `#shared/url/safe-next.ts`: returns a same-origin path (must start with a single `/`, no `\`, no scheme, no control characters), else `fallback`.
+- `safeNextPath(raw: string | null, fallback = '/me'): string` in `#shared/url/safe-next.ts`: returns a same-origin path (must start with a single `/`, no `\`, no scheme, no control characters), else `fallback`.
 
-- [ ] **Step 1: Tests:** `safeNextPath('/meg')` → `/meg`; `'/ksuitf?kilde=qr'` kept; `null`, `''`, `'//evil.example'`, `'/\\evil'`, `'https://evil.example'`, `'javascript:alert(1)'`, `'/meg\r\nX: y'` → `/meg`. `getUser` with a stub whose `getClaims` returns `{ data: { claims: { sub, email } } }` → `{ id, email }`; returns null on `{ data: null }` or error.
+- [ ] **Step 1: Tests:** `safeNextPath('/me')` → `/me`; `'/ksuitf?source=qr'` kept; `null`, `''`, `'//evil.example'`, `'/\\evil'`, `'https://evil.example'`, `'javascript:alert(1)'`, `'/me\r\nX: y'` → `/me`. `getUser` with a stub whose `getClaims` returns `{ data: { claims: { sub, email } } }` → `{ id, email }`; returns null on `{ data: null }` or error.
 - [ ] **Step 2–4:** FAIL → implement (`pnpm add @supabase/ssr`) → PASS; existing e2e still green (anonymous pages unchanged). Commit `feat(shared): cookie session client and safe redirect paths`.
 
-### Task B3: `sign-in` slice: `/logg-inn`, `/auth/bekreft`, `/logg-ut`
+### Task B3: `sign-in` slice: `/log-in`, `/auth/confirm`, `/log-out`
 
 **Interfaces:**
 
-- Local auth config (`supabase/config.jsonc`): `auth.site_url = "http://localhost:4173"`, `additional_redirect_urls = ["http://localhost:4173/**", "http://localhost:5173/**"]`, `auth.email.max_frequency` left at the default per-address limit, template `auth.email.template.magic_link` with `subject` «Logg inn på MøtOpp» and `content_path` `./supabase/templates/magic-link.html` (verified 2026-11-29: the experimental stack accepts `content_path`). Template link: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email` (RedirectTo already carries `?neste=`), Norwegian copy, plain and safe.
-- `requestMagicLink(db: Db, email: string, siteUrl: string, next: string): Promise<'sent' | 'rate_limited' | 'invalid_email'>` — trims and lowercases e-mail, basic format check, `signInWithOtp({ email, options: { emailRedirectTo: \`${siteUrl}/auth/bekreft?neste=${encodeURIComponent(next)}\`, shouldCreateUser: true } })`; maps 429 / `over_email_send_rate_limit`and the per-address limit to`rate_limited`; every other outcome (including unknown address) → `sent`; logs unexpected errors with code/message.
+- Reserved slugs follow the English routes: a new migration `english_reserved_slugs` replaces the forum slug check list with `admin`, `api`, `auth`, `join`, `log-in`, `log-out`, `me`, `privacy`, `_app` and the event list with `admin`, `join`, `calendar`; update `forums.test.sql` and `events.test.sql` to match (old Norwegian names no longer reserved). Rename the existing `?kilde=qr` examples in code and tests (`view-forum.e2e.ts`, `lowercase-redirect.test.ts`, the comment in `hooks.server.ts`) to `?source=qr`.
+- Local auth config (`supabase/config.jsonc`): `auth.site_url = "http://localhost:4173"`, `additional_redirect_urls = ["http://localhost:4173/**", "http://localhost:5173/**"]`, `auth.email.max_frequency` left at the default per-address limit, template `auth.email.template.magic_link` with `subject` «Logg inn på MøtOpp» and `content_path` `./supabase/templates/magic-link.html` (verified 2026-11-29: the experimental stack accepts `content_path`). Template link: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email` (RedirectTo already carries `?next=`), Norwegian copy, plain and safe.
+- `requestMagicLink(db: Db, email: string, siteUrl: string, next: string): Promise<'sent' | 'rate_limited' | 'invalid_email'>` — trims and lowercases e-mail, basic format check, `signInWithOtp({ email, options: { emailRedirectTo: \`${siteUrl}/auth/confirm?next=${encodeURIComponent(next)}\`, shouldCreateUser: true } })`; maps 429 / `over_email_send_rate_limit`and the per-address limit to`rate_limited`; every other outcome (including unknown address) → `sent`; logs unexpected errors with code/message.
 - `confirmMagicLink(db: Db, tokenHash: string): Promise<'signed_in' | 'invalid'>` — `verifyOtp({ token_hash, type: 'email' })`.
-- Routes: `/logg-inn` (form + action), `/auth/bekreft` (GET: page with button «Logg inn» and the hidden token; POST action: confirm → 303 to `safeNextPath(neste)`; invalid → page «Lenken er ugyldig eller utløpt» with link «Send meg en ny lenke» to `/logg-inn`), `/logg-ut` (POST only → `signOut()` → 303 `/`). Header in `SiteShell`: «Logg inn» when signed out, «Min side» + «Logg ut» (a POST form) when signed in; `+layout.server.ts` passes `signedIn: boolean`.
+- Routes: `/log-in` (form + action), `/auth/confirm` (GET: page with button «Logg inn» and the hidden token; POST action: confirm → 303 to `safeNextPath(next)`; invalid → page «Lenken er ugyldig eller utløpt» with link «Send meg en ny lenke» to `/log-in`), `/log-out` (POST only → `signOut()` → 303 `/`). Header in `SiteShell`: «Logg inn» when signed out, «Min side» + «Logg ut» (a POST form) when signed in; `+layout.server.ts` passes `signedIn: boolean`.
 - Production config (user, via dashboard after Part A): Site URL `https://motopp.no` (or the workers.dev URL until the domain is live), redirect URLs, the same template, SMTP from Part A.
 
 - [ ] **Step 1: Tests.** Unit: `requestMagicLink` maps a stub 429 to `rate_limited`, an unknown-user error to `sent`, `' Ola@Example.NO '` is sent as `ola@example.no`, `'ikke-epost'` → `invalid_email` without calling Supabase. e2e (`sign-in.e2e.ts`, Mailpit via `MAILPIT_URL` from `supabase status`, written to `.env` by `pnpm db:env`; helper reads `GET /api/v1/message/latest` and extracts the link):
   - request link for a fresh address → «Sjekk e-posten din» text; Mailpit has a message with subject «Logg inn på MøtOpp»;
   - GET the link → page with «Logg inn» button, header still says «Logg inn» (not signed in);
-  - press the button → lands on `/meg`, header shows «Min side» and «Logg ut»;
+  - press the button → lands on `/me`, header shows «Min side» and «Logg ut»;
   - reuse the same link → «Lenken er ugyldig eller utløpt» + «Send meg en ny lenke»; tampered `token_hash` → same page;
-  - link with `neste=//evil.example` → lands on `/meg`;
+  - link with `next=//evil.example` → lands on `/me`;
   - request twice within the per-address window → «Vent litt før du ber om en ny lenke.»; the on-screen text for a never-seen address equals the text for an existing one;
-  - «Logg ut» → header «Logg inn», `/meg` redirects to `/logg-inn?neste=%2Fmeg`.
-- [ ] **Step 2–4:** FAIL → implement → PASS + screenshots (375/1280) of `/logg-inn`, the confirmation page, the invalid-link page. Commit `feat(sign-in): magic-link sign-in with confirmation page`.
+  - «Logg ut» → header «Logg inn», `/me` redirects to `/log-in?next=%2Fme`.
+- [ ] **Step 2–4:** FAIL → implement → PASS + screenshots (375/1280) of `/log-in`, the confirmation page, the invalid-link page. Commit `feat(sign-in): magic-link sign-in with confirmation page`.
 
-### Task B4: `edit-profile` slice: `/meg`
+### Task B4: `edit-profile` slice: `/me`
 
 **Interfaces:**
 
 - `loadProfile(db: Db): Promise<{ email: string; name: string; company: string | null }>` (own row via RLS); `saveProfile(db: Db, form: FormData): Promise<{ ok: true } | { ok: false; errors: { name?: string; company?: string } }>` — trims; `name` required, ≤ 100; `company` optional, ≤ 100, empty → null.
-- Route `/meg`: not signed in → 303 `/logg-inn?neste=%2Fmeg`; shows e-mail (read-only, with note «E-postadressen brukes til innlogging.»), form for name and company, «Lagre» → «Lagret.» Copy for later steps («Mine forum», «Mine påmeldinger», «Last ned mine data», «Slett profilen min») is **not** added yet.
+- Route `/me`: not signed in → 303 `/log-in?next=%2Fme`; shows e-mail (read-only, with note «E-postadressen brukes til innlogging.»), form for name and company, «Lagre» → «Lagret.» Copy for later steps («Mine forum», «Mine påmeldinger», «Last ned mine data», «Slett profilen min») is **not** added yet.
 
-- [ ] **Step 1: Tests.** Unit: `saveProfile` validation messages («Skriv inn navnet ditt.», «Navnet kan være maks 100 tegn.», «Firma kan være maks 100 tegn.»). e2e (`edit-profile.e2e.ts`, signs in via the Mailpit helper): `/meg` signed out → redirect with `neste`; signed in → e-mail shown; save name «Kari Nordmann» and company «Kontoret AS» → «Lagret.» and values persist after reload; empty name → error and nothing saved; a second user cannot see the first user's name (separate browser context).
-- [ ] **Step 2–4:** FAIL → implement → PASS. Full local run. Commit `feat(edit-profile): profile page at /meg`. Push, PR, CI, final review.
+- [ ] **Step 1: Tests.** Unit: `saveProfile` validation messages («Skriv inn navnet ditt.», «Navnet kan være maks 100 tegn.», «Firma kan være maks 100 tegn.»). e2e (`edit-profile.e2e.ts`, signs in via the Mailpit helper): `/me` signed out → redirect with `neste`; signed in → e-mail shown; save name «Kari Nordmann» and company «Kontoret AS» → «Lagret.» and values persist after reload; empty name → error and nothing saved; a second user cannot see the first user's name (separate browser context).
+- [ ] **Step 2–4:** FAIL → implement → PASS. Full local run. Commit `feat(edit-profile): profile page at /me`. Push, PR, CI, final review.
 
 ### Task B5: CI and docs
 

@@ -101,14 +101,16 @@ E-postlenker (påmelding til møte, avmelding fra forum, slett meg) bærer en HM
 
 ## 6. Sider og flyt
 
+URL-er (stier og query-parametre) er alltid på engelsk; teksten på sidene er på norsk bokmål.
+
 ### Offentlig
 
 - `/` — portal: kommende møter på tvers av forum (merket med forumets aksentfarge), forumliste.
 - `/[forum]` — forumside: beskrivelse, kommende og tidligere møter (med deltakerantall), påmeldingsboks.
-- `/[forum]/bli-med` — delbar påmeldingsside; leser `?kilde=` til `source`.
+- `/[forum]/join` — delbar påmeldingsside; leser `?source=` til `source`.
 - `/[forum]/[event]` — møteside: beskrivelse, tid/sted, `.ics`-nedlasting, påmelding.
 - `/[forum]/calendar.ics` — abonnerbar kalender.
-- `/personvern` — personvernerklæring.
+- `/privacy` — personvernerklæring.
 
 ### Påmelding til forum (dobbel opt-in)
 
@@ -118,14 +120,14 @@ Skjema (e-post, navn, samtykke) → membership `pending` → bekreftelses-e-post
 
 Én profil (én e-postadresse) kan være medlem av vilkårlig mange forum via `forum_memberships`. Det skal være enkelt å melde seg inn i flere:
 
-- **Innlogget bruker** på `/[forum]` eller `/[forum]/bli-med`: knappen «Følg {forum}» melder inn med ett klikk. E-postadressen er allerede verifisert, så ingen ny bekreftelses-e-post; `consent_at` og `source` lagres per forum.
+- **Innlogget bruker** på `/[forum]` eller `/[forum]/join`: knappen «Følg {forum}» melder inn med ett klikk. E-postadressen er allerede verifisert, så ingen ny bekreftelses-e-post; `consent_at` og `source` lagres per forum.
 - **Ikke innlogget, men kjent e-post:** skjemaet er det samme. Dersom profilen finnes, sendes én e-post med lenke som både bekrefter medlemskapet og logger inn (ingen ny profil, navn beholdes). Svaret på skjermen er det samme uansett om e-posten er kjent eller ikke (avslører ikke hvem som er medlem).
 - **Etter bekreftelse av første forum:** bekreftelsessiden viser «Andre forum på MøtOpp» med avkrysning for å følge flere med én gang.
-- **`/meg`:** viser _alle_ aktive forum med bryter «Følger / Følger ikke», ikke bare de man allerede er medlem av.
+- **`/me`:** viser _alle_ aktive forum med bryter «Følger / Følger ikke», ikke bare de man allerede er medlem av.
 - **E-post-footer:** lenke «Se andre forum på MøtOpp» (til portalen).
 - Samtykke registreres alltid per forum — innmelding i ett forum gir aldri automatisk invitasjoner fra et annet.
 
-### Medlemsside `/meg` (magic link)
+### Medlemsside `/me` (magic link)
 
 Profil, bryter for alle forum (følg/slutt å følge), mine påmeldinger, **Last ned mine data** (JSON), **Slett profilen min**.
 
@@ -135,7 +137,7 @@ Profil, bryter for alle forum (følg/slutt å følge), mine påmeldinger, **Last
 - **Deltakere:** liste per møte, antall, CSV-eksport (anonymiserte rader vises som «Slettet bruker»).
 - **Medlemmer:** liste, CSV-import (→ `pending` + bekreftelses-e-post), tildel arrangørrolle, leveransestatistikk.
 - **Overgang:** medlemsvekst over tid fordelt på kilde.
-- **QR-visning** `/admin/[forum]/qr`: fullskjerm QR til `bli-med?kilde=qr`.
+- **QR-visning** `/admin/[forum]/qr`: fullskjerm QR til `join?source=qr`.
 - **Forum-innstillinger:** tema, aksentfarge, logo, avsendernavn — med live forhåndsvisning av forumside og invitasjon.
 
 ### Planlagt jobb
@@ -176,15 +178,15 @@ Jobben gjør alltid minst ett databasekall, slik at Supabase Free-prosjektet ikk
   - **Terminal** — mørkt, monospace-detaljer, teal aksent.
 - Nytt tema = ny token-fil, ingen komponentendringer.
 - Per forum: `theme`, valgfri `accent_color` (kontrast valideres mot temaets bakgrunn, WCAG AA, før lagring), logo.
-- Forumsider bruker forumets tema. Portal (`/`, `/meg`, `/personvern`) og admin bruker alltid Kystlys.
+- Forumsider bruker forumets tema. Portal (`/`, `/me`, `/privacy`) og admin bruker alltid Kystlys.
 - E-post bruker alltid lys bakgrunn; temaet styrer aksentfarge, overskriftsfont og logo.
 
 ## 10. GDPR
 
 - **Samtykke:** dobbel opt-in, `consent_at` lagres.
-- **Avmelding:** one-click i hver e-post, bryter per forum på `/meg`.
+- **Avmelding:** one-click i hver e-post, bryter per forum på `/me`.
 - **Innsyn/portabilitet (art. 20):** «Last ned mine data» som JSON (profil, medlemskap, påmeldinger).
-- **Sletting (art. 17):** fra `/meg` og fra lenke i hver e-post (bekreftelsesside, POST).
+- **Sletting (art. 17):** fra `/me` og fra lenke i hver e-post (bekreftelsesside, POST).
   - Slettes: `auth.users`, `profiles`, `forum_memberships`, påmeldinger til **fremtidige** møter.
   - Anonymiseres: påmeldinger til **tidligere** møter (`profile_id → NULL`), `email_log` (`profile_id`, `recipient_email → NULL`). Historiske deltakertall bevares.
   - Kontakt fjernes også hos e-postleverandøren dersom den lagrer kontaktlister (f.eks. undertrykkelseslister beholdes kun med hash eller fjernes etter leverandørens muligheter).
@@ -197,12 +199,12 @@ Jobben gjør alltid minst ett databasekall, slik at Supabase Free-prosjektet ikk
 
 Meetup utleverer ikke e-post; medlemmer må registrere seg selv.
 
-**Funksjoner:** `bli-med`-side med kildesporing, QR-visning, overgangsstatistikk, manuell registrering av historiske møter med deltakertall, CSV-import med bekreftelse (for forum som har egne samtykkebaserte lister).
+**Funksjoner:** `join`-side med kildesporing, QR-visning, overgangsstatistikk, manuell registrering av historiske møter med deltakertall, CSV-import med bekreftelse (for forum som har egne samtykkebaserte lister).
 
 **Prosess:**
 
 1. Mykstart: opprett KSU IT-Forum, legg inn utvalgte historiske møter.
-2. Første møte publiseres på MøtOpp og på Meetup med teksten «Påmelding skjer på motopp.no». Melding til alle Meetup-medlemmer med lenke (`kilde=meetup`).
+2. Første møte publiseres på MøtOpp og på Meetup med teksten «Påmelding skjer på motopp.no». Melding til alle Meetup-medlemmer med lenke (`source=meetup`).
 3. Overgangsperiode (~3 møter): påmelding kun på MøtOpp; QR-kode vises på hvert møte.
 4. Avvikling: siste melding på Meetup, gruppen settes i dvale eller avsluttes.
 
