@@ -19,12 +19,19 @@ export async function saveProfile(db: Db, form: FormData): Promise<SaveResult> {
 	const id = data?.claims.sub;
 	if (!id) throw new Error('Not signed in');
 
-	const { error } = await db
+	const { data: rows, error } = await db
 		.from('profiles')
 		.update({ name, company: company || null })
-		.eq('id', id);
+		.eq('id', id)
+		.select('id');
 	if (error) {
 		console.error(`Could not save profile: ${error.code}`);
+		throw new Error('Could not save profile');
+	}
+	// No row updated: the profile is missing (or RLS hides it). Nothing the visitor can
+	// fix in the form, so fail loudly instead of saying «Lagret.».
+	if (rows.length === 0) {
+		console.error('Could not save profile: no row updated');
 		throw new Error('Could not save profile');
 	}
 	return { ok: true };

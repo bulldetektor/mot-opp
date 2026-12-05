@@ -7,7 +7,10 @@ const signInRedirect = `/log-in?next=${encodeURIComponent('/me')}`;
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) redirect(303, signInRedirect);
-	return { profile: await loadProfile(locals.db) };
+	// Personal data: never cache, so back/forward after «Logg ut» on a shared computer
+	// cannot show it. Once-guarded: a session refresh may have sent no-store already.
+	locals.setHeadersOnce({ 'cache-control': 'private, no-store' });
+	return { profile: await loadProfile(locals.db, locals.user.id) };
 };
 
 export const actions = {

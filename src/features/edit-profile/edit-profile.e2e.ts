@@ -28,6 +28,14 @@ test('shows the e-mail and saves name and company', async ({ page, request }) =>
 	await expect(page.getByText('Lagret.')).toHaveCount(0);
 });
 
+test('/me is never cached: back after «Logg ut» must not show it', async ({ page, request }) => {
+	await signIn(page, request, freshAddress('nocache'));
+	const res = await page.request.get('/me');
+	expect(res.status()).toBe(200);
+	expect(res.headers()['cache-control']).toContain('no-store');
+	expect(res.headers()['cache-control']).toContain('private');
+});
+
 test('an empty name is refused and nothing is saved', async ({ page, request }) => {
 	await signIn(page, request, freshAddress('empty'));
 	await page.getByLabel('Navn').fill('Kari Nordmann');
