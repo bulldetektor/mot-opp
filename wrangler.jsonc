@@ -9,10 +9,10 @@
 		"directory": ".svelte-kit/cloudflare"
 	},
 	"workers_dev": true,
-	"preview_urls": true,
-	// The production domain. It must equal PUBLIC_SITE_URL and the Supabase Auth Site URL,
-	// or sign-in links point somewhere the app does not answer.
-	"routes": [{ "pattern": "motopp.no", "custom_domain": true }]
+	"preview_urls": true
+	// No routes here on purpose: motopp.no is attached to this Worker in the Cloudflare
+	// dashboard, where its DNS records also live. A custom_domain route here fails the deploy
+	// (code 100117). The domain must equal PUBLIC_SITE_URL and the Supabase Auth Site URL.
 	// No vars here on purpose: PUBLIC_SITE_URL is never hardcoded. It is passed with
 	// `--var` by the preview script (local/CI) and by the deploy job (repo variable).
 }
