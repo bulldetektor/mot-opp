@@ -5,11 +5,11 @@ const target = (path: string) => lowercaseRedirectTarget(new URL(path, 'http://l
 
 describe('lowercaseRedirectTarget', () => {
 	it('lowercases the path and keeps the query string', () => {
-		expect(target('/KSUITF?kilde=qr')).toBe('/ksuitf?kilde=qr');
+		expect(target('/KSUITF?source=qr')).toBe('/ksuitf?source=qr');
 	});
 
 	it('returns null when the path is already lowercase', () => {
-		expect(target('/ksuitf?kilde=QR')).toBeNull();
+		expect(target('/ksuitf?source=QR')).toBeNull();
 	});
 
 	it('leaves framework assets alone', () => {
@@ -23,7 +23,7 @@ describe('lowercaseRedirectTarget', () => {
 	});
 
 	it('is idempotent: its own target never redirects again', () => {
-		for (const path of ['/KSUITF?kilde=qr', '/Ksuitf/M%c3%b8te', '/A%2fB']) {
+		for (const path of ['/KSUITF?source=qr', '/Ksuitf/M%c3%b8te', '/A%2fB']) {
 			const first = target(path);
 			expect(first).not.toBeNull();
 			const runtimeUrl = new URL(first!, 'http://localhost');

@@ -21,13 +21,13 @@ test('mixed-case URL redirects with 308 to the lowercase URL and keeps the query
 	page,
 	request
 }) => {
-	const res = await request.get('/KSUITF?kilde=qr', { maxRedirects: 0 });
+	const res = await request.get('/KSUITF?source=qr', { maxRedirects: 0 });
 	expect(res.status()).toBe(308);
 	expect(new URL(res.headers()['location'], 'http://x').pathname).toBe('/ksuitf');
-	expect(new URL(res.headers()['location'], 'http://x').search).toBe('?kilde=qr');
+	expect(new URL(res.headers()['location'], 'http://x').search).toBe('?source=qr');
 
-	await page.goto('/KSUITF?kilde=qr');
-	expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/ksuitf?kilde=qr');
+	await page.goto('/KSUITF?source=qr');
+	expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/ksuitf?source=qr');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('KSU IT-Forum');
 });
 

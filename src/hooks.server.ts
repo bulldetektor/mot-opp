@@ -7,7 +7,7 @@ import { lowercaseRedirectTarget } from '#shared/url/lowercase-redirect.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	// Forum and meeting slugs are lowercase: normalise mixed-case URLs in one place,
-	// keeping the query string (e.g. ?kilde=qr source tracking).
+	// keeping the query string (e.g. ?source=qr).
 	const target = lowercaseRedirectTarget(event.url);
 	if (target) {
 		redirect(308, target);

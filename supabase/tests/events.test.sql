@@ -2,7 +2,7 @@
 -- Relies on data from supabase/seed.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 select has_table('public', 'events', 'events table exists');
 
@@ -50,8 +50,10 @@ select throws_ok($$select pg_temp.insert_event('s1', $x$status='archived'$x$)$$,
 select throws_ok($$select pg_temp.insert_event('s2', 'manual_attendee_count=-1')$$, '23514', null, 'attendee count cannot be negative');
 select throws_ok($$select pg_temp.insert_event('s3', $x$map_url='javascript:alert(1)'$x$)$$, '23514', null, 'map_url must be http(s)');
 select throws_ok($$select pg_temp.insert_event('Julemøte')$$, '23514', null, 'slug must be lowercase ascii');
-select throws_ok($$select pg_temp.insert_event('bli-med')$$, '23514', null, 'slug bli-med is reserved');
+select throws_ok($$select pg_temp.insert_event('admin')$$, '23514', null, 'slug admin is reserved');
+select throws_ok($$select pg_temp.insert_event('join')$$, '23514', null, 'slug join is reserved');
 select throws_ok($$select pg_temp.insert_event('calendar')$$, '23514', null, 'slug calendar is reserved');
+select lives_ok($$select pg_temp.insert_event('bli-med')$$, 'old Norwegian route name bli-med is an ordinary slug');
 select throws_ok($$select pg_temp.insert_event('a b')$$, '23514', null, 'slug cannot contain spaces');
 select throws_ok(
   $$insert into public.events (forum_id, slug, title, starts_at, ends_at)
