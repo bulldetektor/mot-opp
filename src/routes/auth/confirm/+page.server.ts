@@ -26,7 +26,9 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		tokenHash: url.searchParams.get('token_hash') ?? '',
 		next,
 		...(target && {
+			join: true,
 			heading: `Bekreft medlemskap i ${target.name}`,
+			body: `Når du trykker Bekreft, blir du med i ${target.name} og får e-post om møter der.`,
 			buttonLabel: 'Bekreft'
 		})
 	};
@@ -42,6 +44,9 @@ export const actions = {
 		const next = formText(form, 'next');
 		const join = parseJoinConfirmPath(next);
 		if (join) {
+			// Follow only when the page promised a membership (it found the forum): the `join`
+			// field. Otherwise this was a plain sign-in, and the join path is no place to land.
+			if (formText(form, 'join') !== '1') redirect(303, '/me');
 			// The press that signs in also subscribes. Signed in already: a failure here
 			// only means they follow from /me instead.
 			const followed = await followForum(locals.db, join.slug, join.source).catch((e: unknown) => {

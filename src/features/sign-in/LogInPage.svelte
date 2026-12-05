@@ -46,6 +46,7 @@
 			</p>
 		</div>
 
+		<noscript><p class="font-semibold" role="alert">Innlogging krever JavaScript.</p></noscript>
 		<form
 			method="POST"
 			use:enhance={() =>

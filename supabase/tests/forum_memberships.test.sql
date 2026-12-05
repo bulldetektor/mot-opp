@@ -1,7 +1,7 @@
 -- Forum memberships: follow/unfollow functions, RLS, grants, name from sign-up.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(39);
 
 select has_table('public', 'forum_memberships', 'forum_memberships table exists');
 
@@ -134,10 +134,12 @@ select is_empty(
 insert into auth.users (id, email, email_confirmed_at, aud, role, raw_user_meta_data) values
   ('dddddddd-0000-0000-0000-000000000004', 'd@example.no', now(), 'authenticated', 'authenticated', '{"name":"  Kari Nordmann  "}'),
   ('eeeeeeee-0000-0000-0000-000000000005', 'e@example.no', now(), 'authenticated', 'authenticated', jsonb_build_object('name', repeat('x', 150))),
-  ('ffffffff-0000-0000-0000-000000000006', 'f@example.no', now(), 'authenticated', 'authenticated', '{}');
+  ('ffffffff-0000-0000-0000-000000000006', 'f@example.no', now(), 'authenticated', 'authenticated', '{}'),
+  ('99999999-0000-0000-0000-000000000009', 'g@example.no', now(), 'authenticated', 'authenticated', jsonb_build_object('name', repeat('x', 99) || ' tail'));
 select is((select name from public.profiles where id = 'dddddddd-0000-0000-0000-000000000004'), 'Kari Nordmann', 'name is trimmed from sign-up metadata');
 select is((select char_length(name) from public.profiles where id = 'eeeeeeee-0000-0000-0000-000000000005'), 100, 'long name is cut to 100');
 select is((select name from public.profiles where id = 'ffffffff-0000-0000-0000-000000000006'), '', 'missing name gives empty string');
+select is((select name from public.profiles where id = '99999999-0000-0000-0000-000000000009'), repeat('x', 99), 'a cut that ends in a space is trimmed again');
 
 select col_has_check('public', 'forum_memberships', 'source', 'source has a check constraint');
 select has_function('public', 'follow_forum', array['text', 'text'], 'follow_forum exists');

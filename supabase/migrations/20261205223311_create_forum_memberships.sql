@@ -114,7 +114,7 @@ begin
   values (
     new.id,
     new.email,
-    left(btrim(coalesce(new.raw_user_meta_data ->> 'name', '')), 100)
+    btrim(left(btrim(coalesce(new.raw_user_meta_data ->> 'name', '')), 100))
   )
   on conflict (id) do nothing;
   return new;

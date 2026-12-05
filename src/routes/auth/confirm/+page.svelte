@@ -12,4 +12,6 @@
 	rateLimited={form?.rateLimited === true}
 	heading={data.heading}
 	buttonLabel={data.buttonLabel}
+	body={data.body}
+	join={data.join}
 />

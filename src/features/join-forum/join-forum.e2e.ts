@@ -61,6 +61,26 @@ test('the forum page shows the join form to signed-out visitors', async ({ page 
 	await expect(page.getByLabel('Ja, jeg vil få e-post om møter i KSU IT-Forum.')).toBeVisible();
 });
 
+test('the form on the forum page itself sends a link that leads to the confirm page', async ({
+	page,
+	request
+}) => {
+	const email = freshAddress('forumpage');
+	await open(page, '/ksuitf');
+	await page.getByLabel('E-post', { exact: true }).fill(email);
+	await page.getByLabel('Navn', { exact: true }).fill('Ola Nordmann');
+	await page.getByLabel('Ja, jeg vil få e-post om møter i KSU IT-Forum.').check();
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Bli med' }).click();
+
+	await expect(page).toHaveURL('/ksuitf');
+	await expect(
+		page.getByText('Sjekk e-posten din. Vi har sendt deg en lenke for å bekrefte.')
+	).toBeVisible();
+	const link = await magicLink(request, email);
+	expect(link.searchParams.get('next')).toBe('/ksuitf/join/confirm?source=signup');
+});
+
 test('an inactive forum cannot be joined', async ({ page }) => {
 	const res = await page.goto('/arkivert/join');
 	expect(res?.status()).toBe(404);
@@ -98,6 +118,9 @@ test('one press confirms, signs in and subscribes; other forums can be followed'
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		'Bekreft medlemskap i KSU IT-Forum'
 	);
+	await expect(
+		page.getByText('Når du trykker Bekreft, blir du med i KSU IT-Forum og får e-post om møter der.')
+	).toBeVisible();
 	const confirmedRes = await page.request.get('/ksuitf/join/confirmed', { maxRedirects: 0 });
 	expect(confirmedRes.headers()['location']).toContain('/log-in');
 	const meRes = await page.request.get('/me', { maxRedirects: 0 });
@@ -111,7 +134,7 @@ test('one press confirms, signs in and subscribes; other forums can be followed'
 	await expect(page.getByText('Navnet ditt er Kari Ny.')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Endre' })).toHaveAttribute('href', '/me');
 
-	await expect(page.getByRole('group', { name: 'Andre forum' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Andre forum på MøtOpp' })).toBeVisible();
 	await page.getByLabel('Testforum').check();
 	await page.getByRole('button', { name: 'Følg valgte' }).click();
 	await expect(page.getByText('Du følger nå også Testforum.')).toBeVisible();
@@ -173,4 +196,26 @@ test('a backslash in the forum segment never becomes a redirect target', async (
 	});
 	expect(confirmed.status()).toBe(404);
 	expect(confirmed.headers()['location']).toBeUndefined();
+});
+
+test('a join link confirmed without the join field only signs in', async ({
+	page,
+	request,
+	baseURL
+}) => {
+	const email = freshAddress('noflag');
+	await submitJoin(page, 'ksuitf', 'KSU IT-Forum', email, 'Kari Ny');
+	const link = await magicLink(request, email);
+
+	// The page did not promise a membership (e.g. the forum lookup failed): no subscribing.
+	const res = await page.request.post('/auth/confirm', {
+		maxRedirects: 0,
+		headers: { origin: new URL(baseURL!).origin, accept: 'text/html' },
+		form: { token_hash: link.searchParams.get('token_hash')!, next: link.searchParams.get('next')! }
+	});
+	expect(res.status()).toBe(303);
+	expect(res.headers()['location']).toBe('/me');
+
+	await open(page, '/ksuitf');
+	await expect(page.getByText('Du følger KSU IT-Forum')).toHaveCount(0);
 });

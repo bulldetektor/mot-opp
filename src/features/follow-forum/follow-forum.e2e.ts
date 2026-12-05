@@ -46,10 +46,10 @@ test('the /me switches follow and unfollow, and skip inactive forums', async ({
 	await expect(page.getByRole('switch', { name: 'Testforum' })).toHaveText('Følger ikke');
 });
 
-test('a signed-out POST to follow goes to log-in', async ({ request }) => {
+test('a signed-out POST to follow goes to log-in', async ({ request, baseURL }) => {
 	const res = await request.post('/testforum/join?/follow', {
 		maxRedirects: 0,
-		headers: { origin: 'http://localhost:4173', accept: 'text/html' },
+		headers: { origin: new URL(baseURL!).origin, accept: 'text/html' },
 		form: { source: 'signup' }
 	});
 	expect(res.status()).toBe(303);

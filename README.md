@@ -88,14 +88,17 @@ Set in the hosted Supabase dashboard (Authentication) before merging to `main`; 
 - **Redirect URLs:** allow only the confirmation path, e.g. `https://motopp.no/auth/confirm**`. Never a host-wide wildcard.
 - **Custom SMTP:** required. Without it hosted Supabase only e-mails project team members, so sign-in would work for the team only. Scaleway TEM: host `smtp.tem.scaleway.com`, port 587 (STARTTLS) or 465/2465 (TLS), user = Scaleway Project ID, password = API secret key of a dedicated key with Transactional Email permission only. Sender `MøtOpp <no-reply@post.motopp.no>`.
 - **Rate limits (e-mail):** raise the auth e-mail limit to a sane value (e.g. 30 per hour) and keep the per-address minimum interval at 60 s. The local `auth.rate_limit.email_sent` (2 per hour in `supabase/config.jsonc`) is a dev value, not for production.
-- **Rate limits (per IP):** raise the per-IP "sign-ups and sign-ins" and "token verifications" limits (default about 30 per 5 minutes), and consider "token refreshes" too. Every Auth call comes from the Worker, so all visitors share one IP and one bucket. When the token-verification limit is hit, the confirmation page asks the visitor to wait and press «Logg inn» again.
+- **Rate limits (per IP):** raise the per-IP "sign-ups and sign-ins" and "token verifications" limits (default about 30 per 5 minutes), and consider "token refreshes" too. Every Auth call comes from the Worker, so all visitors share one IP and one bucket. When the token-verification limit is hit, the confirmation page asks the visitor to wait and press «Logg inn» (or «Bekreft» on a join link) again.
 
 ### Production Turnstile checklist
 
 Both **before merging** to `main`:
 
 - Repository variable `PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGhpounZmJYqE4DC` (passed to the Worker with `--var` at deploy).
-- Secret `TURNSTILE_SECRET_KEY` in two places, with the same value: a GitHub repository secret (the build validates every declared variable) and a Worker secret (Cloudflare dashboard > Workers > motopp > Settings > Variables and Secrets > Add > Secret). CI never passes it with `--var`; the secret is not inlined in the build output.
+- GitHub repository secret `TURNSTILE_SECRET_KEY`. CI uses it for the build (which validates every declared variable) and sets it as the Worker secret of the same name right before `wrangler deploy`, so there is no manual Worker-secret step. The deploy fails with a clear error if the secret is empty. It is never passed with `--var` and is not inlined in the build output.
+- The widget's allowed hostnames include `motopp.no` (and any preview host if PR previews are turned on, since previews build with the production site key).
+
+After the first deploy, check `/log-in` and the join form on motopp.no by hand with the real keys (the test keys cannot catch token-rotation problems).
 
 Local and CI use Cloudflare's always-pass test keys from `.env.example`.
 

@@ -47,6 +47,7 @@
 		Sjekk e-posten din. Vi har sendt deg en lenke for å bekrefte.
 	</p>
 {:else}
+	<noscript><p class="font-semibold" role="alert">Påmelding krever JavaScript.</p></noscript>
 	<form
 		method="POST"
 		action="{resolve('/[forum]/join', { forum: slug })}?/join"
