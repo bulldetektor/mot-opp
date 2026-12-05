@@ -1,52 +1,13 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import {
+	freshAddress,
+	latestMailTo,
+	magicLink,
+	pathOf,
+	requestLink
+} from '#shared/testing/mailpit.ts';
 
-// Needs the local Supabase stack (pnpm db:start && pnpm db:env): e-mail goes to its
-// Mailpit (MAILPIT_URL in .env). Every test uses fresh addresses, because Auth allows
-// one e-mail per address per 60 s (auth.email.max_frequency).
-
-const mailpit = () => {
-	const url = process.env.MAILPIT_URL;
-	if (!url) throw new Error('MAILPIT_URL is not set: run pnpm db:env');
-	return url;
-};
-
-const freshAddress = (label: string) =>
-	`${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.no`;
-
-/** The newest message in Mailpit addressed to `email` (waits for it to arrive). */
-async function latestMailTo(request: APIRequestContext, email: string) {
-	type Message = { Subject: string; Text: string };
-	let id = '';
-	await expect(async () => {
-		const res = await request.get(`${mailpit()}/api/v1/search`, {
-			params: { query: `to:"${email}"`, limit: 1 }
-		});
-		expect(res.ok()).toBe(true);
-		const { messages } = (await res.json()) as { messages: { ID: string }[] };
-		expect(messages.length).toBeGreaterThan(0);
-		id = messages[0].ID;
-	}).toPass({ timeout: 10_000 });
-	const res = await request.get(`${mailpit()}/api/v1/message/${id}`);
-	expect(res.ok()).toBe(true);
-	return (await res.json()) as Message;
-}
-
-/** The sign-in link from the newest e-mail to `email`. */
-async function magicLink(request: APIRequestContext, email: string): Promise<URL> {
-	const { Text } = await latestMailTo(request, email);
-	const match = Text.match(/https?:\/\/\S+\/auth\/confirm\?[^\s)]+/);
-	if (!match) throw new Error(`No sign-in link in the e-mail:\n${Text}`);
-	return new URL(match[0]);
-}
-
-async function requestLink(page: Page, email: string) {
-	await page.goto('/log-in');
-	await page.getByLabel('E-postadresse').fill(email);
-	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
-}
-
-/** Path and query of a confirmation link, so the test addresses the app under test. */
-const pathOf = (url: URL) => url.pathname + url.search;
+// Needs the local Supabase stack (pnpm db:start && pnpm db:env); see shared/testing/mailpit.ts.
 
 test('signs in with a magic link via the confirmation page, then signs out', async ({
 	page,

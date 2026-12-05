@@ -1,5 +1,14 @@
-<svelte:head>
-	<title>Min side · MøtOpp</title>
-</svelte:head>
+<script lang="ts">
+	import { ProfilePage } from '#features/edit-profile';
+	import type { PageProps } from './$types';
 
-<h1 class="font-title text-3xl font-bold">Min side</h1>
+	let { data, form }: PageProps = $props();
+	// After a refused save, keep what the visitor typed instead of the stored values.
+	const profile = $derived(
+		form?.errors
+			? { ...data.profile, name: form.name ?? '', company: form.company || null }
+			: data.profile
+	);
+</script>
+
+<ProfilePage {profile} errors={form?.errors} saved={form?.saved === true} />
