@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="nb">
+	<head>
+		<meta charset="utf-8" />
+		<title>Logg inn på MøtOpp</title>
+	</head>
+	<body style="font-family: Arial, sans-serif; color: #10233a; line-height: 1.5">
+		<h1 style="font-size: 20px">Logg inn på MøtOpp</h1>
+		<p>Trykk på lenken for å logge inn. Lenken kan bare brukes én gang og utløper om en time.</p>
+		<p>
+			<a
+				href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email"
+				style="color: #0b5fa5; font-weight: bold"
+				>Logg inn på MøtOpp</a
+			>
+		</p>
+		<p style="color: #4a5d73; font-size: 14px">
+			Ba du ikke om denne e-posten? Da kan du se bort fra den.
+		</p>
+	</body>
+</html>

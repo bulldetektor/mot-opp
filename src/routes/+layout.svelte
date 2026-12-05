@@ -4,13 +4,13 @@
 	import SiteShell from '#shared/ui/SiteShell.svelte';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<SiteShell>
+<SiteShell signedIn={data.signedIn}>
 	{@render children()}
 </SiteShell>

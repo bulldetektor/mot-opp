@@ -10,8 +10,11 @@ type CookieOptions = Record<string, unknown>;
  * A Supabase client for one server request. Use the publishable key: RLS and column
  * grants decide what it can read. The session lives in cookies (read from `cookies`,
  * written back through `cookies.set`); `setHeaders` receives the no-store cache
- * headers that must accompany any session cookie. `secure` marks the cookies
- * https-only: pass false only for http://localhost.
+ * headers that must accompany any session cookie, each header at most once per
+ * client (SvelteKit's setHeaders throws on a repeat, and the session can be written
+ * twice in one request: a token refresh in the hook, then sign-in or sign-out in an
+ * action). `secure` marks the cookies https-only: pass false only for
+ * http://localhost.
  */
 export function createRequestDb(
 	url: string,
@@ -23,6 +26,7 @@ export function createRequestDb(
 	setHeaders: (headers: Record<string, string>) => void,
 	secure: boolean
 ): Db {
+	const headersSent = new Set<string>();
 	return createServerClient<Database>(url, key, {
 		cookies: {
 			getAll: () => cookies.getAll(),
@@ -36,7 +40,11 @@ export function createRequestDb(
 						sameSite: 'lax'
 					});
 				}
-				setHeaders(headers);
+				const fresh = Object.entries(headers).filter(
+					([name]) => !headersSent.has(name.toLowerCase())
+				);
+				for (const [name] of fresh) headersSent.add(name.toLowerCase());
+				setHeaders(Object.fromEntries(fresh));
 			}
 		},
 		// Fail fast: a visitor should see the error page within seconds, not after
