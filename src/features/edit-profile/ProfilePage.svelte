@@ -28,7 +28,7 @@
 		<p class="text-muted">E-postadressen brukes til innlogging.</p>
 	</div>
 
-	<form method="POST" use:enhance class="space-y-4" novalidate>
+	<form method="POST" action="?/save" use:enhance class="space-y-4" novalidate>
 		<div class="space-y-2">
 			<label for="name" class="block font-semibold">Navn</label>
 			<input

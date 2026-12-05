@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ForumSwitches } from '#features/follow-forum';
 	import { ProfilePage } from '#features/edit-profile';
 	import type { PageProps } from './$types';
 
@@ -12,3 +13,8 @@
 </script>
 
 <ProfilePage {profile} errors={form?.errors} saved={form?.saved === true} />
+
+<section class="mx-auto mt-10 max-w-md space-y-4">
+	<h2 class="font-title text-xl font-bold">Forum</h2>
+	<ForumSwitches forums={data.forums} />
+</section>
