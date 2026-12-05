@@ -85,7 +85,8 @@ Set in the hosted Supabase dashboard (Authentication) before merging to `main`; 
 - **Site URL:** must equal the Worker's `PUBLIC_SITE_URL` exactly, without a trailing slash (e.g. `https://motopp.no`, or the workers.dev URL until the domain is live). If they differ, `next` silently falls back to `/me`; a trailing slash gives a `//auth/confirm` link.
 - **Redirect URLs:** allow only the confirmation path, e.g. `https://motopp.no/auth/confirm**`. Never a host-wide wildcard.
 - **Custom SMTP:** required. Without it hosted Supabase only e-mails project team members, so sign-in would work for the team only. Scaleway TEM: host `smtp.tem.scaleway.com`, port 587 (STARTTLS) or 465/2465 (TLS), user = Scaleway Project ID, password = API secret key of a dedicated key with Transactional Email permission only. Sender `MøtOpp <no-reply@post.motopp.no>`.
-- **Rate limits:** raise the auth e-mail limit to a sane value (e.g. 30 per hour) and keep the per-address minimum interval at 60 s, as in `supabase/config.jsonc`.
+- **Rate limits (e-mail):** raise the auth e-mail limit to a sane value (e.g. 30 per hour) and keep the per-address minimum interval at 60 s. The local `auth.rate_limit.email_sent` (2 per hour in `supabase/config.jsonc`) is a dev value, not for production.
+- **Rate limits (per IP):** raise the per-IP "sign-ups and sign-ins" and "token verifications" limits (default about 30 per 5 minutes), and consider "token refreshes" too. Every Auth call comes from the Worker, so all visitors share one IP and one bucket. When the token-verification limit is hit, the confirmation page asks the visitor to wait and press «Logg inn» again.
 
 ## CI/CD
 
