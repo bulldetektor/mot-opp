@@ -73,7 +73,7 @@ None of these are hardcoded. Except `MAILPIT_URL`, each is required at build and
 
 ## Sign-in
 
-Magic-link sign-in with no passwords: `/log-in` asks for an e-mail address, Supabase Auth sends a link, `/auth/confirm` verifies it and starts a cookie session, and `/log-out` ends it. `/me` is the profile page. `?next=` returns the user to the page they came from (same-origin paths only). The e-mail template is `supabase/templates/magic-link.html`.
+Magic-link sign-in with no passwords: `/log-in` asks for an e-mail address, Supabase Auth sends a link, `/auth/confirm` verifies it and starts a cookie session, and `/log-out` ends it. `/me` is the profile page. `?next=` returns the user to the page they came from (same-origin paths only). The e-mail template (magic link and signup confirmation) is `supabase/templates/magic-link.html`.
 
 Locally, all auth e-mail lands in Mailpit instead of being sent. Its URL is `MAILPIT_URL` in `.env` (also shown by `pnpm supabase status`).
 
@@ -81,7 +81,7 @@ Locally, all auth e-mail lands in Mailpit instead of being sent. Its URL is `MAI
 
 Set in the hosted Supabase dashboard (Authentication) before merging to `main`; none of it is deployed by CI.
 
-- **E-mail template:** use `supabase/templates/magic-link.html` exactly, with subject `Logg inn på MøtOpp`. Older templates that build the link from `RedirectTo` allow token injection and login CSRF; this one builds the link from Site URL and only copies `next`.
+- **E-mail templates:** BOTH "Confirm signup" and "Magic Link" in the dashboard (Authentication > Emails) must use `supabase/templates/magic-link.html` exactly, with subject `Logg inn på MøtOpp`. With "Confirm email" on, a first-time sign-in sends Confirm signup, not Magic Link; the link (`type=email`) verifies for both. Locally `auth.email.enable_confirmations` is on and both templates are set in `supabase/config.jsonc` to match. Older templates that build the link from `RedirectTo` allow token injection and login CSRF; this one builds the link from Site URL and only copies `next`.
 - **Site URL:** must equal the Worker's `PUBLIC_SITE_URL` exactly, without a trailing slash (e.g. `https://motopp.no`, or the workers.dev URL until the domain is live). If they differ, `next` silently falls back to `/me`; a trailing slash gives a `//auth/confirm` link.
 - **Redirect URLs:** allow only the confirmation path, e.g. `https://motopp.no/auth/confirm**`. Never a host-wide wildcard.
 - **Custom SMTP:** required. Without it hosted Supabase only e-mails project team members, so sign-in would work for the team only. Scaleway TEM: host `smtp.tem.scaleway.com`, port 587 (STARTTLS) or 465/2465 (TLS), user = Scaleway Project ID, password = API secret key of a dedicated key with Transactional Email permission only. Sender `MøtOpp <no-reply@post.motopp.no>`.

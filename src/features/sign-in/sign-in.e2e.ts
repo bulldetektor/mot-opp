@@ -100,13 +100,20 @@ test('a second request within the per-address window is refused', async ({ page 
 });
 
 test('the answer does not reveal whether an address is known', async ({ page, request }) => {
-	// An existing user without a recent e-mail (autoconfirmed sign-up sends none).
+	// An existing, confirmed user. Sign-up sends a confirmation e-mail (confirmations are on,
+	// as hosted), so confirm it through Auth to get a user that has no pending sign-up.
 	const known = freshAddress('known');
 	const signUp = await request.post(`${process.env.SUPABASE_URL}/auth/v1/signup`, {
 		headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '' },
 		data: { email: known, password: `pw-${Math.random()}` }
 	});
 	expect(signUp.ok()).toBe(true);
+	const tokenHash = (await magicLink(request, known)).searchParams.get('token_hash');
+	const verify = await request.post(`${process.env.SUPABASE_URL}/auth/v1/verify`, {
+		headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '' },
+		data: { type: 'email', token_hash: tokenHash }
+	});
+	expect(verify.ok()).toBe(true);
 
 	await requestLink(page, known);
 	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
