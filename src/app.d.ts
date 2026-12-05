@@ -7,6 +7,7 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			db: Db;
+			user: { id: string; email: string } | null;
 		}
 		// interface PageData {}
 		// interface PageState {}
