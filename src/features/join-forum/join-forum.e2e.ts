@@ -1,10 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
 	freshAddress,
+	hydrated,
 	latestMailTo,
 	magicLink,
 	mailCountTo,
-	open
+	open,
+	pathOf,
+	signIn
 } from '#shared/testing/mailpit.ts';
 import { turnstileReady } from '#shared/testing/turnstile.ts';
 
@@ -61,4 +64,95 @@ test('the forum page shows the join form to signed-out visitors', async ({ page 
 test('an inactive forum cannot be joined', async ({ page }) => {
 	const res = await page.goto('/arkivert/join');
 	expect(res?.status()).toBe(404);
+});
+
+/** Fills and sends the join form for `slug`, then waits for the «Sjekk e-posten» answer. */
+async function submitJoin(
+	page: Page,
+	slug: string,
+	forumName: string,
+	email: string,
+	name: string,
+	source = ''
+) {
+	await open(page, `/${slug}/join${source}`);
+	await page.getByLabel('E-post', { exact: true }).fill(email);
+	await page.getByLabel('Navn', { exact: true }).fill(name);
+	await page.getByLabel(`Ja, jeg vil få e-post om møter i ${forumName}.`).check();
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Bli med' }).click();
+	await expect(
+		page.getByText('Sjekk e-posten din. Vi har sendt deg en lenke for å bekrefte.')
+	).toBeVisible();
+}
+
+test('one press confirms, signs in and subscribes; other forums can be followed', async ({
+	page,
+	request
+}) => {
+	const email = freshAddress('newjoin');
+	await submitJoin(page, 'ksuitf', 'KSU IT-Forum', email, 'Kari Ny', '?source=qr');
+
+	// Opening the link changes nothing: still signed out, not a member.
+	await open(page, pathOf(await magicLink(request, email)));
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'Bekreft medlemskap i KSU IT-Forum'
+	);
+	const meRes = await page.request.get('/me', { maxRedirects: 0 });
+	expect(meRes.status()).toBe(303);
+	expect(meRes.headers()['location']).toContain('/log-in');
+
+	await page.getByRole('main').getByRole('button', { name: 'Bekreft' }).click();
+	await expect(page).toHaveURL('/ksuitf/join/confirmed');
+	await hydrated(page);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Du er med i KSU IT-Forum!');
+	await expect(page.getByText('Navnet ditt er Kari Ny.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Endre' })).toHaveAttribute('href', '/me');
+
+	await expect(page.getByRole('group', { name: 'Andre forum' })).toBeVisible();
+	await page.getByLabel('Testforum').check();
+	await page.getByRole('button', { name: 'Følg valgte' }).click();
+	await expect(page.getByText('Du følger nå også Testforum.')).toBeVisible();
+
+	await open(page, '/me');
+	await expect(page.getByLabel('Navn')).toHaveValue('Kari Ny');
+});
+
+test('a known address keeps its name when someone else joins with it', async ({
+	page,
+	request
+}) => {
+	test.setTimeout(150_000);
+	const email = freshAddress('knownjoin');
+	await signIn(page, request, email);
+	await page.getByLabel('Navn').fill('Ola');
+	await page.getByRole('button', { name: 'Lagre' }).click();
+	await expect(page.getByText('Lagret.')).toBeVisible();
+	await page.getByRole('banner').getByRole('button', { name: 'Logg ut' }).click();
+	await expect(page).toHaveURL('/');
+
+	// Auth sends one e-mail per address per 60 s.
+	await page.waitForTimeout(61_000);
+	await submitJoin(page, 'ksuitf', 'KSU IT-Forum', email, 'Noen Andre');
+
+	await open(page, pathOf(await magicLink(request, email)));
+	await page.getByRole('main').getByRole('button', { name: 'Bekreft' }).click();
+	await expect(page).toHaveURL('/ksuitf/join/confirmed');
+	await expect(page.getByText('Navnet ditt er Ola.')).toBeVisible();
+
+	await open(page, '/me');
+	await expect(page.getByLabel('Navn')).toHaveValue('Ola');
+});
+
+test('a link edited to an inactive forum just signs in', async ({ page, request }) => {
+	const email = freshAddress('archived');
+	await submitJoin(page, 'ksuitf', 'KSU IT-Forum', email, 'Kari Ny');
+	const link = await magicLink(request, email);
+	const edited = new URL(link);
+	edited.searchParams.set('next', '/arkivert/join/confirm');
+
+	await open(page, pathOf(edited));
+	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
+	await expect(page).toHaveURL('/me');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Min side');
 });
