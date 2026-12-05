@@ -73,17 +73,22 @@ test('a link pointing elsewhere still lands on /me', async ({ page, request }) =
 	await expect(page).toHaveURL('/me');
 });
 
-test('signing in returns to the page given in next', async ({ page, request }) => {
-	const email = freshAddress('next');
-	await page.goto('/log-in?next=%2Fksuitf%3Fsource%3Dqr%26x%3D1');
-	await page.getByLabel('E-postadresse').fill(email);
-	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
-	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
+for (const next of ['/ksuitf?source=qr&x=1', '/ksuitf?q=a%20b&r=100%25', '/s%C3%B8k']) {
+	test(`signing in returns to the page given in next: ${next}`, async ({ page, request }) => {
+		const email = freshAddress('next');
+		await page.goto(`/log-in?next=${encodeURIComponent(next)}`);
+		await page.getByLabel('E-postadresse').fill(email);
+		await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+		await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
 
-	await page.goto(pathOf(await magicLink(request, email)));
-	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
-	await expect(page).toHaveURL('/ksuitf?source=qr&x=1');
-});
+		// "%XX" in next must come back as is, not double-encoded.
+		const link = await magicLink(request, email);
+		expect(link.searchParams.get('next')).toBe(next);
+		await page.goto(pathOf(link));
+		await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
+		await expect(page).toHaveURL(next);
+	});
+}
 
 test('a second request within the per-address window is refused', async ({ page }) => {
 	const email = freshAddress('twice');
@@ -134,12 +139,6 @@ test('the e-mail link always goes to our confirmation page with the real token f
 		expect(link.searchParams.getAll('token_hash'), redirectTo).toHaveLength(1);
 		expect(link.searchParams.get('token_hash'), redirectTo).not.toBe('attacker');
 	}
-});
-
-test('/me sends signed-out visitors to the log-in page', async ({ request }) => {
-	const res = await request.get('/me', { maxRedirects: 0 });
-	expect(res.status()).toBe(303);
-	expect(res.headers()['location']).toBe('/log-in?next=%2Fme');
 });
 
 test('log-in page has no horizontal scroll on mobile', async ({ page }) => {

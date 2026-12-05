@@ -22,9 +22,11 @@ export async function requestMagicLink(
 	const { error } = await db.auth.signInWithOtp({
 		email: address,
 		options: {
-			// Not encodeURIComponent: the e-mail template takes everything after "?next=" as
-			// one value and query-escapes it itself (supabase/templates/magic-link.html).
-			emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURI(next)}`,
+			// `next` goes in raw, not encoded at all: the e-mail template takes everything
+			// after "?next=" as one value and query-escapes it exactly once
+			// (supabase/templates/magic-link.html), so the link's next decodes back to this
+			// exact string, "%XX" sequences included. Encoding it here too would double-encode.
+			emailRedirectTo: `${siteUrl}/auth/confirm?next=${next}`,
 			shouldCreateUser: true
 		}
 	});

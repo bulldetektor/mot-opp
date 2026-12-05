@@ -13,9 +13,10 @@
 			auth.additional_redirect_urls (keep that list exact: the confirmation page only,
 			never a wildcard host). So only the "next" value is taken from it, and only when it
 			has our own format; the app checks "next" again (safeNextPath). Anything else
-			signs in to /me. Everything after "?next=" is one value: the app puts it there
-			unescaped (encodeURI) and Auth's html/template query-escapes it here, so an injected
-			"&token_hash=..." stays inside "next" and the real token_hash comes first.
+			signs in to /me. Everything after "?next=" is one value: the app puts it there raw
+			(not encoded) and Auth's html/template query-escapes all of it here, exactly once,
+			so "next" decodes back to what the app sent ("%XX" included), an injected
+			"&token_hash=..." stays inside "next", and the real token_hash comes first.
 		-->
 		<!-- prettier-ignore -->
 		<div>{{ $prefix := printf "%s/auth/confirm?next=" .SiteURL }}{{ $next := "/me" }}{{ if and (gt (len .RedirectTo) (len $prefix)) (eq (slice .RedirectTo 0 (len $prefix)) $prefix) }}{{ $next = slice .RedirectTo (len $prefix) }}{{ end }}</div>

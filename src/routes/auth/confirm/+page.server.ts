@@ -15,6 +15,8 @@ export const actions = {
 		const form = await request.formData();
 		const result = await confirmMagicLink(locals.db, formText(form, 'token_hash'));
 		if (result === 'invalid') return fail(400, { invalid: true });
+		// The link is still good: show the button again (same token and next).
+		if (result === 'rate_limited') return fail(429, { rateLimited: true });
 		redirect(303, safeNextPath(formText(form, 'next')));
 	}
 } satisfies Actions;

@@ -25,14 +25,18 @@ describe('requestMagicLink', () => {
 		});
 	});
 
-	it('puts next into the redirect unescaped: the e-mail template escapes it once', async () => {
-		// The template takes everything after "?next=" as one value, so & and ? stay in it.
+	it.each([
+		'/ksuitf/søk?a=1&b=2',
+		'/s%C3%B8k',
+		'/x?q=a%20b',
+		'/p%zz?q=100%',
+		'/me&token_hash=attacker'
+	])('puts next %s into the redirect raw: the e-mail template escapes it once', async (next) => {
+		// The template takes everything after "?next=" as one value, so &, ? and % stay in it.
 		const { db, signInWithOtp } = dbWith(null);
-		await requestMagicLink(db, 'ola@example.no', siteUrl, '/ksuitf/søk?a=1&b=2');
+		await requestMagicLink(db, 'ola@example.no', siteUrl, next);
 		const [{ options }] = signInWithOtp.mock.calls[0] as [{ options: { emailRedirectTo: string } }];
-		expect(options.emailRedirectTo).toBe(
-			'http://localhost:4173/auth/confirm?next=/ksuitf/s%C3%B8k?a=1&b=2'
-		);
+		expect(options.emailRedirectTo).toBe(`http://localhost:4173/auth/confirm?next=${next}`);
 	});
 
 	it('rejects an invalid address without calling Supabase', async () => {

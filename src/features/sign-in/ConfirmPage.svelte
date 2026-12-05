@@ -5,13 +5,16 @@
 	let {
 		tokenHash,
 		next,
-		invalid
+		invalid,
+		rateLimited = false
 	}: {
 		/** From the sign-in link; sent back only when the visitor presses the button. */
 		tokenHash: string;
 		next: string;
 		/** The link was used, expired or tampered with. */
 		invalid: boolean;
+		/** Auth refused for its rate limit: the link is still good, try again shortly. */
+		rateLimited?: boolean;
 	} = $props();
 </script>
 
@@ -39,6 +42,9 @@
 			<h1 class="font-title text-3xl font-bold">Logg inn på MøtOpp</h1>
 			<p class="text-muted">Trykk på knappen for å fullføre innloggingen.</p>
 		</div>
+		{#if rateLimited}
+			<p role="alert" class="font-semibold text-red-700">Vent litt og trykk på knappen igjen.</p>
+		{/if}
 		<!-- Signing in on a button press (POST) means mail scanners that open the link
 		     cannot use it up. -->
 		<form method="POST" use:enhance>

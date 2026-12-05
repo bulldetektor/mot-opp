@@ -9,4 +9,5 @@
 	tokenHash={data.tokenHash}
 	next={data.next}
 	invalid={!data.tokenHash || form?.invalid === true}
+	rateLimited={form?.rateLimited === true}
 />
