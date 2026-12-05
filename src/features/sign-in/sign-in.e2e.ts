@@ -13,17 +13,22 @@ const mailpit = () => {
 const freshAddress = (label: string) =>
 	`${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.no`;
 
-/** The newest message in Mailpit, once it is addressed to `email`. */
+/** The newest message in Mailpit addressed to `email` (waits for it to arrive). */
 async function latestMailTo(request: APIRequestContext, email: string) {
-	type Message = { Subject: string; Text: string; To: { Address: string }[] };
-	let message: Message | undefined;
+	type Message = { Subject: string; Text: string };
+	let id = '';
 	await expect(async () => {
-		const res = await request.get(`${mailpit()}/api/v1/message/latest`);
+		const res = await request.get(`${mailpit()}/api/v1/search`, {
+			params: { query: `to:"${email}"`, limit: 1 }
+		});
 		expect(res.ok()).toBe(true);
-		message = (await res.json()) as Message;
-		expect(message?.To.map((to) => to.Address)).toContain(email);
+		const { messages } = (await res.json()) as { messages: { ID: string }[] };
+		expect(messages.length).toBeGreaterThan(0);
+		id = messages[0].ID;
 	}).toPass({ timeout: 10_000 });
-	return message!;
+	const res = await request.get(`${mailpit()}/api/v1/message/${id}`);
+	expect(res.ok()).toBe(true);
+	return (await res.json()) as Message;
 }
 
 /** The sign-in link from the newest e-mail to `email`. */
@@ -107,6 +112,18 @@ test('a link pointing elsewhere still lands on /me', async ({ page, request }) =
 	await expect(page).toHaveURL('/me');
 });
 
+test('signing in returns to the page given in next', async ({ page, request }) => {
+	const email = freshAddress('next');
+	await page.goto('/log-in?next=%2Fksuitf%3Fsource%3Dqr%26x%3D1');
+	await page.getByLabel('E-postadresse').fill(email);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
+
+	await page.goto(pathOf(await magicLink(request, email)));
+	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
+	await expect(page).toHaveURL('/ksuitf?source=qr&x=1');
+});
+
 test('a second request within the per-address window is refused', async ({ page }) => {
 	const email = freshAddress('twice');
 	await requestLink(page, email);
@@ -132,6 +149,30 @@ test('the answer does not reveal whether an address is known', async ({ page, re
 	await requestLink(page, freshAddress('unknown'));
 	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
 	expect(await page.getByRole('main').innerText()).toBe(knownText);
+});
+
+test('the e-mail link always goes to our confirmation page with the real token first', async ({
+	request
+}) => {
+	// Anyone can call the Auth API with the publishable key and choose redirect_to.
+	const redirects = [
+		'https://evil.example/auth/confirm?next=/me',
+		'http://localhost:4173/me',
+		'http://localhost:4173/auth/confirm?next=/me&token_hash=attacker'
+	];
+	for (const redirectTo of redirects) {
+		const email = freshAddress('redirect');
+		const res = await request.post(`${process.env.SUPABASE_URL}/auth/v1/otp`, {
+			headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '' },
+			params: { redirect_to: redirectTo },
+			data: { email, create_user: true }
+		});
+		expect(res.ok()).toBe(true);
+		const link = await magicLink(request, email);
+		expect(link.origin + link.pathname, redirectTo).toBe('http://localhost:4173/auth/confirm');
+		expect(link.searchParams.getAll('token_hash'), redirectTo).toHaveLength(1);
+		expect(link.searchParams.get('token_hash'), redirectTo).not.toBe('attacker');
+	}
 });
 
 test('/me sends signed-out visitors to the log-in page', async ({ request }) => {

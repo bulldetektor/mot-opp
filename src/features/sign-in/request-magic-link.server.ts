@@ -22,7 +22,9 @@ export async function requestMagicLink(
 	const { error } = await db.auth.signInWithOtp({
 		email: address,
 		options: {
-			emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURIComponent(next)}`,
+			// Not encodeURIComponent: the e-mail template takes everything after "?next=" as
+			// one value and query-escapes it itself (supabase/templates/magic-link.html).
+			emailRedirectTo: `${siteUrl}/auth/confirm?next=${encodeURI(next)}`,
 			shouldCreateUser: true
 		}
 	});
@@ -31,7 +33,7 @@ export async function requestMagicLink(
 	// 429 covers both the per-IP request limit and the per-address e-mail limit.
 	if (error.status === 429 || error.code === 'over_email_send_rate_limit') return 'rate_limited';
 
-	// Never log the address itself.
-	console.error(`Could not send sign-in link: ${error.status} ${error.code} ${error.message}`);
+	// Status and code only: Auth's messages can contain the address.
+	console.error(`Could not send sign-in link: ${error.status} ${error.code}`);
 	return 'sent';
 }

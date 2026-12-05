@@ -19,9 +19,13 @@ describe('signOut', () => {
 	});
 
 	it('still clears the local session when Auth cannot be reached', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const { db, signOutCall } = dbWith({ status: 500, code: 'unexpected', message: 'down' }, null);
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { db, signOutCall } = dbWith(
+			{ status: 500, code: 'unexpected_failure', message: 'user ola@example.no: down' },
+			null
+		);
 		await signOut(db);
 		expect(signOutCall).toHaveBeenLastCalledWith({ scope: 'local' });
+		expect(log).toHaveBeenCalledWith('Could not revoke session: 500 unexpected_failure');
 	});
 });

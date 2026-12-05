@@ -7,9 +7,21 @@
 	<body style="font-family: Arial, sans-serif; color: #10233a; line-height: 1.5">
 		<h1 style="font-size: 20px">Logg inn på MøtOpp</h1>
 		<p>Trykk på lenken for å logge inn. Lenken kan bare brukes én gang og utløper om en time.</p>
+		<!--
+			Always link to our own confirmation page (SiteURL), token_hash first. RedirectTo is
+			chosen by whoever calls the Auth API: Auth accepts any URL on the site's host or in
+			auth.additional_redirect_urls (keep that list exact: the confirmation page only,
+			never a wildcard host). So only the "next" value is taken from it, and only when it
+			has our own format; the app checks "next" again (safeNextPath). Anything else
+			signs in to /me. Everything after "?next=" is one value: the app puts it there
+			unescaped (encodeURI) and Auth's html/template query-escapes it here, so an injected
+			"&token_hash=..." stays inside "next" and the real token_hash comes first.
+		-->
+		<!-- prettier-ignore -->
+		<div>{{ $prefix := printf "%s/auth/confirm?next=" .SiteURL }}{{ $next := "/me" }}{{ if and (gt (len .RedirectTo) (len $prefix)) (eq (slice .RedirectTo 0 (len $prefix)) $prefix) }}{{ $next = slice .RedirectTo (len $prefix) }}{{ end }}</div>
 		<p>
 			<a
-				href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email"
+				href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ $next }}"
 				style="color: #0b5fa5; font-weight: bold"
 				>Logg inn på MøtOpp</a
 			>

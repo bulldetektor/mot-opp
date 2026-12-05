@@ -17,6 +17,10 @@
 
 <svelte:head>
 	<title>{invalid ? 'Ugyldig lenke' : 'Logg inn'} · MøtOpp</title>
+	<!-- The URL carries a one-time token: send only the origin as Referer, never the URL.
+	     Not no-referrer: Chrome then sends "Origin: null" on later POSTs from this document
+	     (it keeps the policy after client-side navigation) and the CSRF check rejects them. -->
+	<meta name="referrer" content="strict-origin" />
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

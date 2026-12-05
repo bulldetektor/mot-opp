@@ -8,6 +8,7 @@ import type { Db } from '#shared/supabase/client.ts';
 export async function signOut(db: Db): Promise<void> {
 	const { error } = await db.auth.signOut();
 	if (!error) return;
-	console.error(`Could not revoke session: ${error.status} ${error.code} ${error.message}`);
+	// Status and code only: Auth's messages can contain the address.
+	console.error(`Could not revoke session: ${error.status} ${error.code}`);
 	await db.auth.signOut({ scope: 'local' });
 }
