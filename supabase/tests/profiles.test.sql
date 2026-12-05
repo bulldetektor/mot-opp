@@ -1,7 +1,7 @@
 -- Profiles: created on e-mail confirmation, kept in sync, own-row RLS.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(23);
 
 select has_table('public', 'profiles', 'profiles table exists');
 
@@ -31,6 +31,11 @@ select lives_ok(
   $$update auth.users set email_confirmed_at = null where id = 'cccccccc-0000-0000-0000-000000000003';
     update auth.users set email_confirmed_at = now() where id = 'cccccccc-0000-0000-0000-000000000003'$$,
   'confirming twice does not fail'
+);
+select results_eq(
+  $$select count(*)::int from public.profiles where id = 'cccccccc-0000-0000-0000-000000000003'$$,
+  $$values (1)$$,
+  'confirming twice keeps exactly one profile'
 );
 
 update auth.users set email = 'a2@example.no' where id = 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -70,6 +75,10 @@ select throws_ok(
   $$update public.profiles set name = repeat('x', 101)$$,
   '23514', null, 'name longer than 100 characters is rejected'
 );
+select throws_ok(
+  $$update public.profiles set company = repeat('x', 101)$$,
+  '23514', null, 'company longer than 100 characters is rejected'
+);
 
 reset role;
 select results_eq(
@@ -94,6 +103,14 @@ select is(
   'Svc', 'service_role update applied'
 );
 reset role;
+
+-- The migration's backfill and the triggers together: every confirmed user has a profile.
+select is_empty(
+  $$select 1 from auth.users u
+    where u.email_confirmed_at is not null and u.email is not null
+      and not exists (select 1 from public.profiles p where p.id = u.id)$$,
+  'every confirmed user has a profile'
+);
 
 select col_not_null('public', 'profiles', 'email', 'email is not null');
 select col_has_check('public', 'profiles', 'name', 'name has a check constraint');

@@ -76,3 +76,11 @@ create trigger on_auth_user_email_changed
   for each row
   when (old.email is distinct from new.email)
   execute function public.handle_user_email_change();
+
+-- Backfill: users whose e-mail was confirmed before the triggers existed get their
+-- profile now (the triggers only fire on insert or on confirmation).
+insert into public.profiles (id, email)
+select id, email
+from auth.users
+where email_confirmed_at is not null and email is not null
+on conflict (id) do nothing;
