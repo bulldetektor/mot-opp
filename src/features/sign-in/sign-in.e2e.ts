@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import {
 	freshAddress,
 	latestMailTo,
+	hydrated,
 	magicLink,
+	open,
 	pathOf,
 	requestLink
 } from '#shared/testing/mailpit.ts';
@@ -22,18 +24,19 @@ test('signs in with a magic link via the confirmation page, then signs out', asy
 
 	// Opening the link does not sign in (mail scanners open links too).
 	const link = await magicLink(request, email);
-	await page.goto(pathOf(link));
+	await open(page, pathOf(link));
 	await expect(page.getByRole('main').getByRole('button', { name: 'Logg inn' })).toBeVisible();
 	await expect(header.getByRole('link', { name: 'Logg inn' })).toBeVisible();
 
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page).toHaveURL('/me');
+	await hydrated(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Min side');
 	await expect(header.getByRole('link', { name: 'Min side' })).toBeVisible();
 	await expect(header.getByRole('button', { name: 'Logg ut' })).toBeVisible();
 
 	// The link is single-use.
-	await page.goto(pathOf(link));
+	await open(page, pathOf(link));
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page.getByRole('heading', { name: 'Lenken er ugyldig eller utløpt' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Send meg en ny lenke' })).toHaveAttribute(
@@ -56,7 +59,7 @@ test('a tampered link is invalid', async ({ page, request }) => {
 	const link = await magicLink(request, email);
 	link.searchParams.set('token_hash', `${link.searchParams.get('token_hash')}00`);
 
-	await page.goto(pathOf(link));
+	await open(page, pathOf(link));
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page.getByRole('heading', { name: 'Lenken er ugyldig eller utløpt' })).toBeVisible();
 	await expect(page.getByRole('banner').getByRole('link', { name: 'Logg inn' })).toBeVisible();
@@ -68,7 +71,7 @@ test('a link pointing elsewhere still lands on /me', async ({ page, request }) =
 	const link = await magicLink(request, email);
 	link.searchParams.set('next', '//evil.example');
 
-	await page.goto(pathOf(link));
+	await open(page, pathOf(link));
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page).toHaveURL('/me');
 });
@@ -76,7 +79,7 @@ test('a link pointing elsewhere still lands on /me', async ({ page, request }) =
 for (const next of ['/ksuitf?source=qr&x=1', '/ksuitf?q=a%20b&r=100%25', '/s%C3%B8k']) {
 	test(`signing in returns to the page given in next: ${next}`, async ({ page, request }) => {
 		const email = freshAddress('next');
-		await page.goto(`/log-in?next=${encodeURIComponent(next)}`);
+		await open(page, `/log-in?next=${encodeURIComponent(next)}`);
 		await page.getByLabel('E-postadresse').fill(email);
 		await page.getByRole('button', { name: 'Send meg en lenke' }).click();
 		await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
@@ -84,7 +87,7 @@ for (const next of ['/ksuitf?source=qr&x=1', '/ksuitf?q=a%20b&r=100%25', '/s%C3%
 		// "%XX" in next must come back as is, not double-encoded.
 		const link = await magicLink(request, email);
 		expect(link.searchParams.get('next')).toBe(next);
-		await page.goto(pathOf(link));
+		await open(page, pathOf(link));
 		await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 		await expect(page).toHaveURL(next);
 	});
@@ -99,6 +102,8 @@ test('a second request within the per-address window is refused', async ({ page 
 	await expect(page.getByText('Vent litt før du ber om en ny lenke.')).toBeVisible();
 });
 
+// The known-but-unconfirmed case is intentionally not compared here: sign-up sends a mail,
+// so an immediate second request would hit the 60 s per-address limit.
 test('the answer does not reveal whether an address is known', async ({ page, request }) => {
 	// An existing, confirmed user. Sign-up sends a confirmation e-mail (confirmations are on,
 	// as hosted), so confirm it through Auth to get a user that has no pending sign-up.

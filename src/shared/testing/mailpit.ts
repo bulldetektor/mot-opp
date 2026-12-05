@@ -39,8 +39,17 @@ export async function magicLink(request: APIRequestContext, email: string): Prom
 	return new URL(match[0]);
 }
 
+/** Waits until the page is hydrated (root layout sets html[data-hydrated]). */
+export const hydrated = (page: Page) => expect(page.locator('html[data-hydrated]')).toBeAttached();
+
+/** Navigates and waits for hydration, so a form is safe to fill in right after. */
+export async function open(page: Page, url: string) {
+	await page.goto(url);
+	await hydrated(page);
+}
+
 export async function requestLink(page: Page, email: string) {
-	await page.goto('/log-in');
+	await open(page, '/log-in');
 	await page.getByLabel('E-postadresse').fill(email);
 	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
 }
@@ -51,7 +60,8 @@ export const pathOf = (url: URL) => url.pathname + url.search;
 /** Signs `email` in through the real magic-link flow; ends on /me. */
 export async function signIn(page: Page, request: APIRequestContext, email: string) {
 	await requestLink(page, email);
-	await page.goto(pathOf(await magicLink(request, email)));
+	await open(page, pathOf(await magicLink(request, email)));
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page).toHaveURL('/me');
+	await hydrated(page);
 }
