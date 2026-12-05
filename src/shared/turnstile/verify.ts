@@ -16,7 +16,11 @@ export async function verifyTurnstile(
 	if (remoteIp) body.set('remoteip', remoteIp);
 
 	try {
-		const res = await fetchFn(SITEVERIFY_URL, { method: 'POST', body });
+		const res = await fetchFn(SITEVERIFY_URL, {
+			method: 'POST',
+			body,
+			signal: AbortSignal.timeout(5000)
+		});
 		if (!res.ok) return false;
 		const answer: unknown = await res.json();
 		return (

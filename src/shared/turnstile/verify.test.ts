@@ -50,6 +50,21 @@ describe('verifyTurnstile', () => {
 		expect(await verifyTurnstile('tok', 'sec', null, fetchFn)).toBe(false);
 	});
 
+	it('gives up after a timeout and rejects', async () => {
+		const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+		const fetchFn = vi.fn<typeof fetch>((_url, init) =>
+			init?.signal?.aborted
+				? Promise.reject(new DOMException('aborted', 'TimeoutError'))
+				: Promise.resolve(json({ success: true }))
+		);
+		try {
+			expect(await verifyTurnstile('tok', 'sec', null, fetchFn)).toBe(false);
+			expect(timeout).toHaveBeenCalledWith(5000);
+		} finally {
+			timeout.mockRestore();
+		}
+	});
+
 	it('rejects a non-2xx answer', async () => {
 		const fetchFn = reply(json({ success: true }, { status: 500 }));
 		expect(await verifyTurnstile('tok', 'sec', null, fetchFn)).toBe(false);

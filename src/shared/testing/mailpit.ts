@@ -14,6 +14,15 @@ const mailpit = () => {
 export const freshAddress = (label: string) =>
 	`${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.no`;
 
+/** Number of messages in Mailpit addressed to `email`. */
+export async function mailCountTo(request: APIRequestContext, email: string) {
+	const res = await request.get(`${mailpit()}/api/v1/search`, {
+		params: { query: `to:"${email}"`, limit: 1 }
+	});
+	expect(res.ok()).toBe(true);
+	return ((await res.json()) as { messages: unknown[] }).messages.length;
+}
+
 /** The newest message in Mailpit addressed to `email` (waits for it to arrive). */
 export async function latestMailTo(request: APIRequestContext, email: string) {
 	type Message = { Subject: string; Text: string };

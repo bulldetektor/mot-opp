@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
 	freshAddress,
 	latestMailTo,
+	mailCountTo,
 	hydrated,
 	magicLink,
 	open,
@@ -113,10 +114,35 @@ test('a request without a Turnstile token is refused and sends no e-mail', async
 	).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toHaveCount(0);
 
-	const res = await request.get(`${process.env.MAILPIT_URL}/api/v1/search`, {
-		params: { query: `to:"${email}"`, limit: 1 }
-	});
-	expect(((await res.json()) as { messages: unknown[] }).messages).toHaveLength(0);
+	expect(await mailCountTo(request, email)).toBe(0);
+});
+
+test('the form can be resubmitted in place after an error', async ({ page, request }) => {
+	const email = freshAddress('retry');
+	await open(page, '/log-in');
+	await page.getByLabel('E-postadresse').fill('not-an-address');
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByText('Skriv inn en gyldig e-postadresse.')).toBeVisible();
+
+	// The first token is spent: the widget must have issued a new one.
+	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
+	await latestMailTo(request, email);
+});
+
+test('the widget works after client-side navigation to /log-in', async ({ page, request }) => {
+	const email = freshAddress('clientnav');
+	await open(page, '/');
+	await page.getByRole('banner').getByRole('link', { name: 'Logg inn' }).click();
+	await expect(page).toHaveURL('/log-in');
+	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
+	await latestMailTo(request, email);
 });
 
 test('a second request within the per-address window is refused', async ({ page }) => {
