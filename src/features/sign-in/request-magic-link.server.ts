@@ -14,7 +14,8 @@ export async function requestMagicLink(
 	db: Db,
 	email: string,
 	siteUrl: string,
-	next: string
+	next: string,
+	data?: { name: string }
 ): Promise<RequestResult> {
 	const address = email.trim().toLowerCase();
 	if (address.length > 254 || !EMAIL_PATTERN.test(address)) return 'invalid_email';
@@ -27,7 +28,9 @@ export async function requestMagicLink(
 			// (supabase/templates/magic-link.html), so the link's next decodes back to this
 			// exact string, "%XX" sequences included. Encoding it here too would double-encode.
 			emailRedirectTo: `${siteUrl}/auth/confirm?next=${next}`,
-			shouldCreateUser: true
+			shouldCreateUser: true,
+			// User metadata, stored on first sign-in only.
+			...(data && { data })
 		}
 	});
 	if (!error) return 'sent';

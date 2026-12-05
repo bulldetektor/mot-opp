@@ -281,14 +281,14 @@
 			// Customized email templates. Hosted: set the same subject and body in the dashboard.
 			"template": {
 				"magic_link": {
-					"subject": "Logg inn på MøtOpp",
+					"subject": "Bekreft e-postadressen din på MøtOpp",
 					"content_path": "./supabase/templates/magic-link.html"
 				},
 				// First-time sign-in (no user yet) sends the signup confirmation instead of the
 				// magic link. Same subject and file: the link carries type=email, which verifyOtp
 				// accepts for both.
 				"confirmation": {
-					"subject": "Logg inn på MøtOpp",
+					"subject": "Bekreft e-postadressen din på MøtOpp",
 					"content_path": "./supabase/templates/magic-link.html"
 				}
 			}

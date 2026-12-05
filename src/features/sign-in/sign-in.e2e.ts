@@ -22,7 +22,7 @@ test('signs in with a magic link via the confirmation page, then signs out', asy
 
 	await requestLink(page, email);
 	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
-	expect((await latestMailTo(request, email)).Subject).toBe('Logg inn på MøtOpp');
+	expect((await latestMailTo(request, email)).Subject).toBe('Bekreft e-postadressen din på MøtOpp');
 
 	// Opening the link does not sign in (mail scanners open links too).
 	const link = await magicLink(request, email);

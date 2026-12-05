@@ -1,9 +1,18 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import EventList from './EventList.svelte';
 	import type { ForumPageData } from './types';
 
-	let { forum, upcoming, past }: ForumPageData = $props();
+	let {
+		forum,
+		upcoming,
+		past,
+		join
+	}: ForumPageData & {
+		/** Sign-up box shown under the description (the route supplies it). */
+		join?: Snippet;
+	} = $props();
 </script>
 
 <svelte:head>
@@ -18,6 +27,7 @@
 		<h1 class="font-title text-4xl font-bold sm:text-5xl">{forum.name}</h1>
 		<!-- Plain text: never render forum text as HTML. -->
 		<p class="text-lg whitespace-pre-line text-muted">{forum.description}</p>
+		{@render join?.()}
 		<a
 			href={resolve('/[forum]/calendar.ics', { forum: forum.slug })}
 			class="inline-block text-sm font-semibold text-accent underline"
