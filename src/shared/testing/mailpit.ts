@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { turnstileReady } from './turnstile.ts';
 
 // Helpers for e2e tests: needs the local Supabase stack (pnpm db:start && pnpm db:env),
 // whose e-mail goes to Mailpit (MAILPIT_URL in .env). Auth allows one e-mail per
@@ -51,6 +52,7 @@ export async function open(page: Page, url: string) {
 export async function requestLink(page: Page, email: string) {
 	await open(page, '/log-in');
 	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
 	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
 }
 

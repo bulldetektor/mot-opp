@@ -88,6 +88,15 @@ Set in the hosted Supabase dashboard (Authentication) before merging to `main`; 
 - **Rate limits (e-mail):** raise the auth e-mail limit to a sane value (e.g. 30 per hour) and keep the per-address minimum interval at 60 s. The local `auth.rate_limit.email_sent` (2 per hour in `supabase/config.jsonc`) is a dev value, not for production.
 - **Rate limits (per IP):** raise the per-IP "sign-ups and sign-ins" and "token verifications" limits (default about 30 per 5 minutes), and consider "token refreshes" too. Every Auth call comes from the Worker, so all visitors share one IP and one bucket. When the token-verification limit is hit, the confirmation page asks the visitor to wait and press «Logg inn» again.
 
+### Production Turnstile checklist
+
+Both **before merging** to `main`:
+
+- Repository variable `PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGhpounZmJYqE4DC` (passed to the Worker with `--var` at deploy).
+- Secret `TURNSTILE_SECRET_KEY` in two places, with the same value: a GitHub repository secret (the build validates every declared variable) and a Worker secret (Cloudflare dashboard > Workers > motopp > Settings > Variables and Secrets > Add > Secret). CI never passes it with `--var`; the secret is not inlined in the build output.
+
+Local and CI use Cloudflare's always-pass test keys from `.env.example`.
+
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, pgTAP, type check, unit and e2e tests (against a local Supabase stack) on every pull request and push. Pushes to `main` apply new migrations to the hosted database (`supabase db push`) and then deploy to Cloudflare Workers; pull requests from this repository get a preview version.
@@ -96,6 +105,7 @@ Required repository settings:
 
 - Secrets: `CLOUDFLARE_API_TOKEN` (Workers edit permission), `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN` (scoped token for this project only, with the permissions `supabase db push --help` lists: database write, database pooling config read, projects read), `SUPABASE_DB_PASSWORD`
 - Variables `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (required for deploy)
+- Secret `TURNSTILE_SECRET_KEY` and variable `PUBLIC_TURNSTILE_SITE_KEY` (required for deploy; see the Turnstile checklist)
 - Variable `PUBLIC_SITE_URL` (required for deploy, e.g. `https://motopp.no`)
 - Variable `PREVIEW_SITE_URL` (optional; enables preview versions for pull requests)
 - Environment: `production`

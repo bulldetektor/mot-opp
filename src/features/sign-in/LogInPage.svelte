@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Turnstile from '#shared/turnstile/Turnstile.svelte';
 	import type { RequestResult } from './types';
 
 	let {
 		next,
+		siteKey,
 		result,
 		email = ''
 	}: {
 		/** Where to go after signing in (checked again on the server). */
 		next: string;
+		/** Turnstile site key. */
+		siteKey: string;
 		/** Outcome of the last request, if any. */
 		result?: RequestResult;
 		email?: string;
@@ -16,7 +20,8 @@
 
 	const errors: Partial<Record<RequestResult, string>> = {
 		invalid_email: 'Skriv inn en gyldig e-postadresse.',
-		rate_limited: 'Vent litt før du ber om en ny lenke.'
+		rate_limited: 'Vent litt før du ber om en ny lenke.',
+		bot_check_failed: 'Vi klarte ikke å bekrefte at du er et menneske. Prøv igjen.'
 	};
 	const error = $derived(result ? errors[result] : undefined);
 </script>
@@ -59,6 +64,7 @@
 					<p id="email-error" class="font-semibold text-red-700" role="alert">{error}</p>
 				{/if}
 			</div>
+			<Turnstile {siteKey} />
 			<button
 				type="submit"
 				class="w-full rounded-card bg-accent px-5 py-3 font-semibold text-on-accent sm:w-auto"

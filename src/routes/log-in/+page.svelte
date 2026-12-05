@@ -5,4 +5,4 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<LogInPage next={data.next} result={form?.result} email={form?.email} />
+<LogInPage next={data.next} siteKey={data.siteKey} result={form?.result} email={form?.email} />
