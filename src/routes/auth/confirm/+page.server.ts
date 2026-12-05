@@ -7,12 +7,21 @@ import { formText } from '#shared/forms/form-text.ts';
 import { safeNextPath } from '#shared/url/safe-next.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+/** The Postgres/PostgREST code of a failed call, never its message (it can hold personal data). */
+const errorCode = (e: unknown) =>
+	(e instanceof Error && (e.cause as { code?: string } | undefined)?.code) || 'unknown';
+
 // Opening the link only shows a button: mail scanners that follow links must not sign in.
 export const load: PageServerLoad = async ({ url, locals }) => {
 	const next = url.searchParams.get('next') ?? '';
 	const join = parseJoinConfirmPath(next);
 	// A join link names the forum, so the button says what it does. Inactive forum: plain sign-in.
-	const target = join ? await loadJoinTarget(locals.db, join.slug) : null;
+	const target = join
+		? await loadJoinTarget(locals.db, join.slug).catch((e: unknown) => {
+				console.error(`Could not load join forum: ${errorCode(e)}`);
+				return null;
+			})
+		: null;
 	return {
 		tokenHash: url.searchParams.get('token_hash') ?? '',
 		next,
@@ -35,8 +44,8 @@ export const actions = {
 		if (join) {
 			// The press that signs in also subscribes. Signed in already: a failure here
 			// only means they follow from /me instead.
-			const followed = await followForum(locals.db, join.slug, join.source).catch(() => {
-				console.error('Could not follow forum after sign-in');
+			const followed = await followForum(locals.db, join.slug, join.source).catch((e: unknown) => {
+				console.error(`Could not follow forum after sign-in: ${errorCode(e)}`);
 				return false;
 			});
 			redirect(303, followed ? `/${join.slug}/join/confirmed` : '/me');

@@ -1,9 +1,12 @@
 import { error, redirect } from '@sveltejs/kit';
 import { loadProfile } from '#features/edit-profile/server';
+import { isForumSlug } from '#features/join-forum';
 import { followForum, listForumsWithFollowing } from '#features/follow-forum/server';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
+	// The param is decoded (%5C becomes a backslash): never build a redirect from it unchecked.
+	if (!isForumSlug(params.forum)) error(404);
 	const forumPath = `/${params.forum}`;
 	if (!locals.user) {
 		redirect(303, `/log-in?next=${encodeURIComponent(`${forumPath}/join/confirmed`)}`);

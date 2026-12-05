@@ -98,6 +98,8 @@ test('one press confirms, signs in and subscribes; other forums can be followed'
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		'Bekreft medlemskap i KSU IT-Forum'
 	);
+	const confirmedRes = await page.request.get('/ksuitf/join/confirmed', { maxRedirects: 0 });
+	expect(confirmedRes.headers()['location']).toContain('/log-in');
 	const meRes = await page.request.get('/me', { maxRedirects: 0 });
 	expect(meRes.status()).toBe(303);
 	expect(meRes.headers()['location']).toContain('/log-in');
@@ -155,4 +157,20 @@ test('a link edited to an inactive forum just signs in', async ({ page, request 
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page).toHaveURL('/me');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Min side');
+});
+
+test('a backslash in the forum segment never becomes a redirect target', async ({
+	page,
+	request
+}) => {
+	const confirm = await request.get('/%5Cevil.example/join/confirm', { maxRedirects: 0 });
+	expect(confirm.status()).toBe(404);
+	expect(confirm.headers()['location']).toBeUndefined();
+
+	await signIn(page, request, freshAddress('backslash'));
+	const confirmed = await page.request.get('/%5Cevil.example/join/confirmed', {
+		maxRedirects: 0
+	});
+	expect(confirmed.status()).toBe(404);
+	expect(confirmed.headers()['location']).toBeUndefined();
 });

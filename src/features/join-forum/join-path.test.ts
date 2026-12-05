@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinConfirmPath, parseJoinConfirmPath } from './join-path';
+import { isForumSlug, joinConfirmPath, parseJoinConfirmPath } from './join-path';
 
 describe('parseJoinConfirmPath', () => {
 	it('reads slug and source', () => {
@@ -36,5 +36,15 @@ describe('parseJoinConfirmPath', () => {
 			source: 'cross-forum'
 		});
 		expect(joinConfirmPath('ksuitf', 'qr')).toBe('/ksuitf/join/confirm?source=qr');
+	});
+});
+
+describe('isForumSlug', () => {
+	it('accepts slugs', () => {
+		for (const v of ['ksuitf', 'a1', 'it-forum', 'a-b-c']) expect(isForumSlug(v)).toBe(true);
+	});
+	it('rejects anything that could change a redirect target', () => {
+		const bad = ['', '\\evil.com', '/evil.com', 'Ksuitf', '-a', 'a-', 'a--b', 'a b', 'a\nb', 'søk'];
+		for (const v of bad) expect(isForumSlug(v)).toBe(false);
 	});
 });

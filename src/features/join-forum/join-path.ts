@@ -1,8 +1,13 @@
 import { parseSource } from './source';
 
 // Same shape as the forums.slug check.
-const CONFIRM_PATH = /^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/join\/confirm(?:\?source=([^&#]*))?$/;
+const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const SLUG_PATTERN = new RegExp(`^${SLUG}$`);
+const CONFIRM_PATH = new RegExp(`^/(${SLUG})/join/confirm(?:\\?source=([^&#]*))?$`);
 const SOURCE_PATTERN = /^[a-z0-9-]{1,32}$/;
+
+/** Whether `value` has the shape of a forum slug; guards routes before they build a redirect from a param. */
+export const isForumSlug = (value: string): boolean => SLUG_PATTERN.test(value);
 
 /** The page that confirms a join, where the e-mailed link leads. */
 export function joinConfirmPath(slug: string, source: string): string {
