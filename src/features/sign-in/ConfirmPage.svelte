@@ -52,7 +52,7 @@
 			<input type="hidden" name="next" value={next} />
 			<button
 				type="submit"
-				class="w-full rounded-card bg-accent px-5 py-3 font-semibold text-on-accent sm:w-auto"
+				class="w-full cursor-pointer rounded-card bg-accent px-5 py-3 font-semibold text-on-accent transition hover:brightness-90 sm:w-auto"
 			>
 				Logg inn
 			</button>
