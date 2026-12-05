@@ -7,6 +7,9 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			db: Db;
+			user: { id: string; email: string } | null;
+			/** event.setHeaders, but each header at most once per request (later repeats are skipped). */
+			setHeadersOnce: (headers: Record<string, string>) => void;
 		}
 		// interface PageData {}
 		// interface PageState {}

@@ -57,6 +57,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"profiles": {
+                  Row: {
+                    "company": string | null,"created_at": string,"email": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company"?: string | null,"created_at"?: string,"email": string,"id": string,"name"?: string
+                  }
+                  Update: {
+                    "company"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {

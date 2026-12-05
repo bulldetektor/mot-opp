@@ -1,4 +1,4 @@
-// Writes the local Supabase stack's URL and publishable key into .env.
+// Writes the local Supabase stack's URL, publishable key and Mailpit URL into .env.
 // Usage: pnpm db:env (after pnpm db:start). Other lines in .env are left untouched.
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,9 @@ const status =
 /** .env name -> field in `env` of `supabase status --output-format json` */
 const mapping = {
 	SUPABASE_URL: 'API_URL',
-	SUPABASE_PUBLISHABLE_KEY: 'PUBLISHABLE_KEY'
+	SUPABASE_PUBLISHABLE_KEY: 'PUBLISHABLE_KEY',
+	// Local only: the e2e tests read sign-in e-mails from Mailpit.
+	MAILPIT_URL: 'MAILPIT_URL'
 };
 
 const values: Record<string, string> = {};

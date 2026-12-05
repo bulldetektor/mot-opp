@@ -36,25 +36,25 @@ Requires Node 26, pnpm 11 and Docker (for the local Supabase stack).
 pnpm install
 cp .env.example .env
 pnpm db:start   # local Supabase (experimental fast stack, port picked per project)
-pnpm db:env     # writes SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to .env
+pnpm db:env     # writes SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and MAILPIT_URL to .env
 pnpm dev
 ```
 
 ## Commands
 
-| Command                      | What it does                                         |
-| ---------------------------- | ---------------------------------------------------- |
-| `pnpm dev`                   | Dev server                                           |
-| `pnpm build && pnpm preview` | Production build served by `wrangler dev` on :4173   |
-| `pnpm lint`                  | Prettier check + ESLint (including slice boundaries) |
-| `pnpm check`                 | Type check (svelte-check)                            |
-| `pnpm test`                  | Unit tests (Vitest)                                  |
-| `pnpm test:e2e`              | End-to-end tests (Playwright, `*.e2e.ts`)            |
-| `pnpm db:start` / `db:stop`  | Start / stop the local Supabase stack                |
-| `pnpm db:reset`              | Recreate the local DB from migrations + seed         |
-| `pnpm db:test`               | pgTAP tests                                          |
-| `pnpm db:env`                | Write local Supabase URL and key to `.env`           |
-| `pnpm db:types`              | Regenerate `src/shared/supabase/database.types.ts`   |
+| Command                      | What it does                                            |
+| ---------------------------- | ------------------------------------------------------- |
+| `pnpm dev`                   | Dev server                                              |
+| `pnpm build && pnpm preview` | Production build served by `wrangler dev` on :4173      |
+| `pnpm lint`                  | Prettier check + ESLint (including slice boundaries)    |
+| `pnpm check`                 | Type check (svelte-check)                               |
+| `pnpm test`                  | Unit tests (Vitest)                                     |
+| `pnpm test:e2e`              | End-to-end tests (Playwright, `*.e2e.ts`)               |
+| `pnpm db:start` / `db:stop`  | Start / stop the local Supabase stack                   |
+| `pnpm db:reset`              | Recreate the local DB from migrations + seed            |
+| `pnpm db:test`               | pgTAP tests                                             |
+| `pnpm db:env`                | Write local Supabase URL, key and Mailpit URL to `.env` |
+| `pnpm db:types`              | Regenerate `src/shared/supabase/database.types.ts`      |
 
 New migration: `pnpm supabase migration new <name>`, then `pnpm db:reset && pnpm db:test && pnpm db:types`.
 
@@ -62,13 +62,31 @@ The local stack is Supabase's experimental stack (`experimental.stack` in `supab
 
 ## Environment variables
 
-| Name                       | Where                                                                                  | Example                     |
-| -------------------------- | -------------------------------------------------------------------------------------- | --------------------------- |
-| `PUBLIC_SITE_URL`          | Build: `.env` locally, env in CI. Worker runtime: `--var` (preview script, deploy job) | `https://motopp.no`         |
-| `SUPABASE_URL`             | Server-only. `.env` locally (`pnpm db:env`); repo variable + `--var` in production     | `https://<ref>.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | Server-only. Publishable key (never the secret key); RLS applies                       | `sb_publishable_…`          |
+| Name                       | Where                                                                                   | Example                     |
+| -------------------------- | --------------------------------------------------------------------------------------- | --------------------------- |
+| `PUBLIC_SITE_URL`          | Build: `.env` locally, env in CI. Worker runtime: `--var` (preview script, deploy job)  | `https://motopp.no`         |
+| `SUPABASE_URL`             | Server-only. `.env` locally (`pnpm db:env`); repo variable + `--var` in production      | `https://<ref>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Server-only. Publishable key (never the secret key); RLS applies                        | `sb_publishable_…`          |
+| `MAILPIT_URL`              | Local only (`pnpm db:env`); e2e tests read sign-in e-mails from it. Never in production | `http://127.0.0.1:<port>`   |
 
-None of these are hardcoded. Each is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
+None of these are hardcoded. Except `MAILPIT_URL`, each is required at build and when the Worker starts; a missing or invalid value fails the build and makes the Worker refuse requests.
+
+## Sign-in
+
+Magic-link sign-in with no passwords: `/log-in` asks for an e-mail address, Supabase Auth sends a link, `/auth/confirm` verifies it and starts a cookie session, and `/log-out` ends it. `/me` is the profile page. `?next=` returns the user to the page they came from (same-origin paths only). The e-mail template (magic link and signup confirmation) is `supabase/templates/magic-link.html`.
+
+Locally, all auth e-mail lands in Mailpit instead of being sent. Its URL is `MAILPIT_URL` in `.env` (also shown by `pnpm supabase status`).
+
+### Production Auth checklist
+
+Set in the hosted Supabase dashboard (Authentication) before merging to `main`; none of it is deployed by CI.
+
+- **E-mail templates:** BOTH "Confirm signup" and "Magic Link" in the dashboard (Authentication > Emails) must use `supabase/templates/magic-link.html` exactly, with subject `Logg inn på MøtOpp`. With "Confirm email" on, a first-time sign-in sends Confirm signup, not Magic Link; the link (`type=email`) verifies for both. Locally `auth.email.enable_confirmations` is on and both templates are set in `supabase/config.jsonc` to match. Older templates that build the link from `RedirectTo` allow token injection and login CSRF; this one builds the link from Site URL and only copies `next`.
+- **Site URL:** must equal the Worker's `PUBLIC_SITE_URL` exactly, without a trailing slash (e.g. `https://motopp.no`, or the workers.dev URL until the domain is live). If they differ, `next` silently falls back to `/me`; a trailing slash gives a `//auth/confirm` link.
+- **Redirect URLs:** allow only the confirmation path, e.g. `https://motopp.no/auth/confirm**`. Never a host-wide wildcard.
+- **Custom SMTP:** required. Without it hosted Supabase only e-mails project team members, so sign-in would work for the team only. Scaleway TEM: host `smtp.tem.scaleway.com`, port 587 (STARTTLS) or 465/2465 (TLS), user = Scaleway Project ID, password = API secret key of a dedicated key with Transactional Email permission only. Sender `MøtOpp <no-reply@post.motopp.no>`.
+- **Rate limits (e-mail):** raise the auth e-mail limit to a sane value (e.g. 30 per hour) and keep the per-address minimum interval at 60 s. The local `auth.rate_limit.email_sent` (2 per hour in `supabase/config.jsonc`) is a dev value, not for production.
+- **Rate limits (per IP):** raise the per-IP "sign-ups and sign-ins" and "token verifications" limits (default about 30 per 5 minutes), and consider "token refreshes" too. Every Auth call comes from the Worker, so all visitors share one IP and one bucket. When the token-verification limit is hit, the confirmation page asks the visitor to wait and press «Logg inn» again.
 
 ## CI/CD
 

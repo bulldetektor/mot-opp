@@ -2,7 +2,7 @@
 -- Relies on data from migrations (ksuitf) and supabase/seed.sql (testforum, arkivert).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(34);
 
 -- Shape and production data
 select has_table('public', 'forums', 'forums table exists');
@@ -49,7 +49,17 @@ select throws_ok(
   format($$insert into public.forums (slug, name, sender_name) values (%L, 'x', 'x')$$, s),
   '23514', null, format('slug %L is rejected', s)
 )
-from unnest(array['Admin', 'admin', 'meg', 'personvern', 'api', 'bad slug', '-start', 'slutt-', 'a--b']) as s;
+from unnest(array[
+  'Admin', 'admin', 'api', 'auth', 'join', 'log-in', 'log-out', 'me', 'privacy', '_app',
+  'bad slug', '-start', 'slutt-', 'a--b'
+]) as s;
+
+-- Routes are English: the old Norwegian route names are ordinary slugs now
+select lives_ok(
+  format($$insert into public.forums (slug, name, sender_name) values (%L, 'x', 'x')$$, s),
+  format('slug %L is allowed', s)
+)
+from unnest(array['bli-med', 'logg-inn', 'logg-ut', 'meg', 'personvern']) as s;
 
 -- Accent colour and theme
 select throws_ok(
