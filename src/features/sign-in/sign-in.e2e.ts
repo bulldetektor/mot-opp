@@ -2,12 +2,14 @@ import { expect, test } from '@playwright/test';
 import {
 	freshAddress,
 	latestMailTo,
+	mailCountTo,
 	hydrated,
 	magicLink,
 	open,
 	pathOf,
 	requestLink
 } from '#shared/testing/mailpit.ts';
+import { turnstileReady } from '#shared/testing/turnstile.ts';
 
 // Needs the local Supabase stack (pnpm db:start && pnpm db:env); see shared/testing/mailpit.ts.
 
@@ -20,7 +22,7 @@ test('signs in with a magic link via the confirmation page, then signs out', asy
 
 	await requestLink(page, email);
 	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
-	expect((await latestMailTo(request, email)).Subject).toBe('Logg inn på MøtOpp');
+	expect((await latestMailTo(request, email)).Subject).toBe('Bekreft e-postadressen din på MøtOpp');
 
 	// Opening the link does not sign in (mail scanners open links too).
 	const link = await magicLink(request, email);
@@ -81,6 +83,7 @@ for (const next of ['/ksuitf?source=qr&x=1', '/ksuitf?q=a%20b&r=100%25', '/s%C3%
 		const email = freshAddress('next');
 		await open(page, `/log-in?next=${encodeURIComponent(next)}`);
 		await page.getByLabel('E-postadresse').fill(email);
+		await turnstileReady(page);
 		await page.getByRole('button', { name: 'Send meg en lenke' }).click();
 		await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
 
@@ -92,6 +95,55 @@ for (const next of ['/ksuitf?source=qr&x=1', '/ksuitf?q=a%20b&r=100%25', '/s%C3%
 		await expect(page).toHaveURL(next);
 	});
 }
+
+test('a request without a Turnstile token is refused and sends no e-mail', async ({
+	page,
+	request
+}) => {
+	const email = freshAddress('bot');
+	await open(page, '/log-in');
+	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
+	await page.evaluate(() =>
+		document.querySelector('input[name="cf-turnstile-response"]')?.remove()
+	);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+
+	await expect(
+		page.getByText('Vi klarte ikke å bekrefte at du er et menneske. Prøv igjen.')
+	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toHaveCount(0);
+
+	expect(await mailCountTo(request, email)).toBe(0);
+});
+
+test('the form can be resubmitted in place after an error', async ({ page, request }) => {
+	const email = freshAddress('retry');
+	await open(page, '/log-in');
+	await page.getByLabel('E-postadresse').fill('not-an-address');
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByText('Skriv inn en gyldig e-postadresse.')).toBeVisible();
+
+	// The first token is spent: the widget must have issued a new one.
+	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
+	await latestMailTo(request, email);
+});
+
+test('the widget works after client-side navigation to /log-in', async ({ page, request }) => {
+	const email = freshAddress('clientnav');
+	await open(page, '/');
+	await page.getByRole('banner').getByRole('link', { name: 'Logg inn' }).click();
+	await expect(page).toHaveURL('/log-in');
+	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
+	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
+	await expect(page.getByRole('heading', { name: 'Sjekk e-posten din' })).toBeVisible();
+	await latestMailTo(request, email);
+});
 
 test('a second request within the per-address window is refused', async ({ page }) => {
 	const email = freshAddress('twice');

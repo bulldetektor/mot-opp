@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { turnstileReady } from './turnstile.ts';
 
 // Helpers for e2e tests: needs the local Supabase stack (pnpm db:start && pnpm db:env),
 // whose e-mail goes to Mailpit (MAILPIT_URL in .env). Auth allows one e-mail per
@@ -12,6 +13,15 @@ const mailpit = () => {
 
 export const freshAddress = (label: string) =>
 	`${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.no`;
+
+/** Number of messages in Mailpit addressed to `email`. */
+export async function mailCountTo(request: APIRequestContext, email: string) {
+	const res = await request.get(`${mailpit()}/api/v1/search`, {
+		params: { query: `to:"${email}"`, limit: 1 }
+	});
+	expect(res.ok()).toBe(true);
+	return ((await res.json()) as { messages: unknown[] }).messages.length;
+}
 
 /** The newest message in Mailpit addressed to `email` (waits for it to arrive). */
 export async function latestMailTo(request: APIRequestContext, email: string) {
@@ -51,6 +61,7 @@ export async function open(page: Page, url: string) {
 export async function requestLink(page: Page, email: string) {
 	await open(page, '/log-in');
 	await page.getByLabel('E-postadresse').fill(email);
+	await turnstileReady(page);
 	await page.getByRole('button', { name: 'Send meg en lenke' }).click();
 }
 

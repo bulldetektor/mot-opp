@@ -2,11 +2,14 @@
 <html lang="nb">
 	<head>
 		<meta charset="utf-8" />
-		<title>Logg inn på MøtOpp</title>
+		<title>Bekreft e-postadressen din på MøtOpp</title>
 	</head>
 	<body style="font-family: Arial, sans-serif; color: #10233a; line-height: 1.5">
-		<h1 style="font-size: 20px">Logg inn på MøtOpp</h1>
-		<p>Trykk på lenken for å logge inn. Lenken kan bare brukes én gang og utløper om en time.</p>
+		<h1 style="font-size: 20px">Bekreft e-postadressen din på MøtOpp</h1>
+		<p>
+			Trykk på lenken for å bekrefte e-postadressen din. Lenken kan bare brukes én gang og utløper
+			om en time.
+		</p>
 		<!--
 			Always link to our own confirmation page (SiteURL), token_hash first. RedirectTo is
 			chosen by whoever calls the Auth API: Auth accepts any URL on the site's host or in
@@ -24,7 +27,7 @@
 			<a
 				href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ $next }}"
 				style="color: #0b5fa5; font-weight: bold"
-				>Logg inn på MøtOpp</a
+				>Bekreft</a
 			>
 		</p>
 		<p style="color: #4a5d73; font-size: 14px">

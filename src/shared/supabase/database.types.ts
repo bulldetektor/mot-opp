@@ -43,6 +43,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"forum_memberships": {
+                  Row: {
+                    "consent_at": string | null,"created_at": string,"forum_id": string,"profile_id": string,"role": string,"source": string,"status": string,"status_reason": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "consent_at"?: string | null,"created_at"?: string,"forum_id": string,"profile_id": string,"role"?: string,"source": string,"status": string,"status_reason"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "consent_at"?: string | null,"created_at"?: string,"forum_id"?: string,"profile_id"?: string,"role"?: string,"source"?: string,"status"?: string,"status_reason"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "forum_memberships_forum_id_fkey"
+      columns: ["forum_id"]
+isOneToOne: false
+      referencedRelation: "forums"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "forum_memberships_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"forums": {
                   Row: {
                     "accent_color": string | null,"created_at": string,"description": string,"id": string,"is_active": boolean,"logo_path": string | null,"name": string,"reply_to": string | null,"sender_name": string,"slug": string,"theme": string
@@ -77,7 +103,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "follow_forum":
+{ Args: { "forum_slug": string,"member_source": string }; Returns: boolean
+                           },
+"unfollow_forum":
+{ Args: { "forum_slug": string }; Returns: boolean
+                           }
           }
           Enums: {
             [_ in never]: never

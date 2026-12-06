@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Turnstile from '#shared/turnstile/Turnstile.svelte';
 	import type { RequestResult } from './types';
 
 	let {
 		next,
+		siteKey,
 		result,
 		email = ''
 	}: {
 		/** Where to go after signing in (checked again on the server). */
 		next: string;
+		/** Turnstile site key. */
+		siteKey: string;
 		/** Outcome of the last request, if any. */
 		result?: RequestResult;
 		email?: string;
@@ -16,8 +20,10 @@
 
 	const errors: Partial<Record<RequestResult, string>> = {
 		invalid_email: 'Skriv inn en gyldig e-postadresse.',
-		rate_limited: 'Vent litt før du ber om en ny lenke.'
+		rate_limited: 'Vent litt før du ber om en ny lenke.',
+		bot_check_failed: 'Vi klarte ikke å bekrefte at du er et menneske. Prøv igjen.'
 	};
+	let turnstile: { reset: () => void } | undefined = $state();
 	const error = $derived(result ? errors[result] : undefined);
 </script>
 
@@ -40,7 +46,18 @@
 			</p>
 		</div>
 
-		<form method="POST" use:enhance class="space-y-4" novalidate>
+		<noscript><p class="font-semibold" role="alert">Innlogging krever JavaScript.</p></noscript>
+		<form
+			method="POST"
+			use:enhance={() =>
+				async ({ update }) => {
+					await update();
+					// The token was spent by this submit.
+					turnstile?.reset();
+				}}
+			class="space-y-4"
+			novalidate
+		>
 			<input type="hidden" name="next" value={next} />
 			<div class="space-y-2">
 				<label for="email" class="block font-semibold">E-postadresse</label>
@@ -59,6 +76,7 @@
 					<p id="email-error" class="font-semibold text-red-700" role="alert">{error}</p>
 				{/if}
 			</div>
+			<Turnstile bind:this={turnstile} {siteKey} />
 			<button
 				type="submit"
 				class="w-full cursor-pointer rounded-card bg-accent px-5 py-3 font-semibold text-on-accent transition hover:brightness-90 sm:w-auto"

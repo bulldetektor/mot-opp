@@ -39,6 +39,24 @@ describe('requestMagicLink', () => {
 		expect(options.emailRedirectTo).toBe(`http://localhost:4173/auth/confirm?next=${next}`);
 	});
 
+	it('passes the name as user metadata when given, and no data key otherwise', async () => {
+		const withName = dbWith(null);
+		await requestMagicLink(withName.db, 'ola@example.no', siteUrl, '/me', { name: 'Ola' });
+		expect(withName.signInWithOtp).toHaveBeenCalledWith({
+			email: 'ola@example.no',
+			options: {
+				emailRedirectTo: 'http://localhost:4173/auth/confirm?next=/me',
+				shouldCreateUser: true,
+				data: { name: 'Ola' }
+			}
+		});
+
+		const without = dbWith(null);
+		await requestMagicLink(without.db, 'ola@example.no', siteUrl, '/me');
+		const [{ options }] = without.signInWithOtp.mock.calls[0] as [{ options: object }];
+		expect(options).not.toHaveProperty('data');
+	});
+
 	it('rejects an invalid address without calling Supabase', async () => {
 		const { db, signInWithOtp } = dbWith(null);
 		await expect(requestMagicLink(db, 'ikke-epost', siteUrl, '/me')).resolves.toBe('invalid_email');
