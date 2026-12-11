@@ -16,16 +16,29 @@
 			>
 				<input type="hidden" name="slug" value={forum.slug} />
 				<span id="forum-{forum.slug}">{forum.name}</span>
+				<!-- Looks like an on/off switch: the knob slides right and the track fills when
+				     following. The state text sits next to it, so the button reads as a setting,
+				     not as an action label. -->
 				<button
 					type="submit"
 					role="switch"
 					aria-checked={forum.following}
 					aria-labelledby="forum-{forum.slug}"
-					class="cursor-pointer rounded-card border px-4 py-2 font-semibold transition {forum.following
-						? 'border-accent bg-accent text-on-accent'
-						: 'border-line bg-surface text-ink'}"
+					class="group flex cursor-pointer items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
 				>
-					{forum.following ? 'Følger' : 'Følger ikke'}
+					<span class="text-sm text-muted">{forum.following ? 'Følger' : 'Følger ikke'}</span>
+					<span
+						aria-hidden="true"
+						class="relative inline-flex h-7 w-12 shrink-0 rounded-full border transition group-hover:brightness-90 {forum.following
+							? 'border-accent bg-accent'
+							: 'border-line bg-muted/25'}"
+					>
+						<span
+							class="absolute top-0.5 left-0.5 size-5.5 rounded-full bg-white shadow transition-transform {forum.following
+								? 'translate-x-5'
+								: ''}"
+						></span>
+					</span>
 				</button>
 			</form>
 		</li>
