@@ -95,7 +95,7 @@ Set in the hosted Supabase dashboard (Authentication) before merging to `main`; 
 Both **before merging** to `main`:
 
 - Repository variable `PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGhpounZmJYqE4DC` (passed to the Worker with `--var` at deploy).
-- GitHub repository secret `TURNSTILE_SECRET_KEY`. CI uses it for the build (which validates every declared variable) and sets it as the Worker secret of the same name right before `wrangler deploy`, so there is no manual Worker-secret step. The deploy fails with a clear error if the secret is empty. It is never passed with `--var` and is not inlined in the build output.
+- GitHub repository secret `TURNSTILE_SECRET_KEY`. CI uses it for the build (which validates every declared variable) and uploads it as the Worker secret of the same name together with each deploy (`wrangler deploy --secrets-file`), so there is no manual Worker-secret step. The deploy fails with a clear error if the secret is empty. It is never passed with `--var` and is not inlined in the build output.
 - The widget's allowed hostnames include `motopp.no` (and any preview host if PR previews are turned on, since previews build with the production site key).
 
 After the first deploy, check `/log-in` and the join form on motopp.no by hand with the real keys (the test keys cannot catch token-rotation problems).
