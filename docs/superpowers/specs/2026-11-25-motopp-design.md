@@ -86,8 +86,8 @@ Alle tabeller har RLS aktivert.
 
 ### Antall deltakere
 
-- Ikke-historiske møter: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader).
-- Historiske møter: `manual_attendee_count`.
+- Når `manual_attendee_count` er satt (faktisk oppmøte, registrert av arrangør etter møtestart; påkrevd for historiske møter), vises den.
+- Ellers: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader).
 
 ## 5. Signerte lenker
 
