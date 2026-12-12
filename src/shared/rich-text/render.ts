@@ -12,6 +12,9 @@ export type RichTextNode = {
 	marks?: RichTextMark[];
 };
 
+/** Maximum nesting depth (the doc is level 0); deeper nodes are ignored. Shared with the sanitiser. */
+export const MAX_RICH_TEXT_DEPTH = 20;
+
 const SAFE_LINK = /^(https?:|mailto:)/i;
 const SAFE_IMAGE = /^https?:/i;
 
@@ -55,8 +58,12 @@ function renderText(node: RichTextNode): string {
 	return html;
 }
 
-function renderNode(node: RichTextNode): string {
-	const inner = () => children(node).map(renderNode).join('');
+function renderNode(node: RichTextNode, depth: number): string {
+	if (depth > MAX_RICH_TEXT_DEPTH) return '';
+	const inner = () =>
+		children(node)
+			.map((child) => renderNode(child, depth + 1))
+			.join('');
 	switch (node.type) {
 		case 'text':
 			return renderText(node);
@@ -76,6 +83,8 @@ function renderNode(node: RichTextNode): string {
 			return `<blockquote>${inner()}</blockquote>`;
 		case 'horizontalRule':
 			return '<hr>';
+		case 'hardBreak':
+			return '<br>';
 		case 'image': {
 			const src = stringAttr(node, 'src');
 			if (!SAFE_IMAGE.test(src)) return '';
@@ -94,29 +103,59 @@ function asDoc(doc: unknown): RichTextNode | null {
 /** Safe HTML for the web page. */
 export function renderWebHtml(doc: unknown): string {
 	const root = asDoc(doc);
-	return root ? children(root).map(renderNode).join('') : '';
+	return root
+		? children(root)
+				.map((child) => renderNode(child, 1))
+				.join('')
+		: '';
 }
 
-function inlineText(node: RichTextNode): string {
+function inlineText(node: RichTextNode, depth: number): string {
+	if (depth > MAX_RICH_TEXT_DEPTH) return '';
 	if (node.type === 'text') return typeof node.text === 'string' ? node.text : '';
+	if (node.type === 'hardBreak') return '\n';
 	if (node.type === 'image') return stringAttr(node, 'alt');
-	return children(node).map(inlineText).join('');
+	return children(node)
+		.map((child) => inlineText(child, depth + 1))
+		.join('');
 }
 
-function blockText(node: RichTextNode): string {
+/** Prefixes the first line with `marker` and indents the rest to line up under it. */
+function withMarker(marker: string, body: string): string {
+	const indent = ' '.repeat(marker.length);
+	return body
+		.split('\n')
+		.map((line, i) => (i === 0 ? marker + line : line === '' ? line : indent + line))
+		.join('\n');
+}
+
+function listItemText(item: RichTextNode, depth: number): string {
+	return children(item)
+		.map((child) => blockText(child, depth + 1))
+		.filter((block) => block !== '')
+		.join('\n');
+}
+
+function blockText(node: RichTextNode, depth: number): string {
+	if (depth > MAX_RICH_TEXT_DEPTH) return '';
 	switch (node.type) {
 		case 'bulletList':
 			return children(node)
-				.map((item) => `- ${inlineText(item)}`)
+				.map((item) => withMarker('- ', listItemText(item, depth + 1)))
 				.join('\n');
 		case 'orderedList':
 			return children(node)
-				.map((item, i) => `${i + 1}. ${inlineText(item)}`)
+				.map((item, i) => withMarker(`${i + 1}. `, listItemText(item, depth + 1)))
 				.join('\n');
+		case 'blockquote':
+			return children(node)
+				.map((child) => blockText(child, depth + 1))
+				.filter((block) => block !== '')
+				.join('\n\n');
 		case 'horizontalRule':
 			return '---';
 		default:
-			return inlineText(node);
+			return inlineText(node, depth);
 	}
 }
 
@@ -125,7 +164,7 @@ export function toPlainText(doc: unknown): string {
 	const root = asDoc(doc);
 	if (!root) return '';
 	return children(root)
-		.map(blockText)
+		.map((child) => blockText(child, 1))
 		.filter((block) => block !== '')
 		.join('\n\n');
 }
