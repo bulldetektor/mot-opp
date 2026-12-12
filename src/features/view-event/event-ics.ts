@@ -15,7 +15,9 @@ export function eventIcs(event: EventDetails, siteUrl: string, generatedAt: Date
 				location: [event.venueName, event.venueAddress].filter(Boolean).join(', '),
 				url,
 				description: [event.descriptionText, url].filter(Boolean).join('\n\n'),
-				cancelled: event.cancelled
+				cancelled: event.cancelled,
+				sequence: event.sequence,
+				lastModified: event.updatedAt
 			}
 		],
 		generatedAt

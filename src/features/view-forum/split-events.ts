@@ -20,8 +20,8 @@ function toSummary(row: EventRow): EventSummary {
 		endsAt: row.ends_at,
 		venueName: row.venue_name,
 		cancelled: row.status === 'cancelled',
-		// RSVP counts arrive in step 6; until then only historical meetings have a count.
-		attendeeCount: row.is_historical ? row.manual_attendee_count : null
+		// RSVP fallback arrives in step 6.
+		attendeeCount: row.manual_attendee_count ?? null
 	};
 }
 

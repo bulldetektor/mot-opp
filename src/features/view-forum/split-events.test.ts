@@ -33,17 +33,16 @@ describe('splitEvents', () => {
 		expect(past.map((e) => e.slug)).toEqual(['nyere', 'gammel']);
 	});
 
-	it('shows the manual attendee count only for historical meetings', () => {
+	it('shows the manual attendee count for any meeting that has one', () => {
 		const rows = [
-			row('historisk', '2026-01-10T17:00:00Z', '2026-01-10T19:00:00Z', {
-				is_historical: true,
-				manual_attendee_count: 42
+			row('manuell', '2026-01-10T17:00:00Z', '2026-01-10T19:00:00Z', {
+				manual_attendee_count: 37
 			}),
-			row('vanlig', '2026-02-10T17:00:00Z', '2026-02-10T19:00:00Z', { manual_attendee_count: 7 })
+			row('uten', '2026-02-10T17:00:00Z', '2026-02-10T19:00:00Z', { manual_attendee_count: null })
 		];
 		const { past } = splitEvents(rows, now);
-		expect(past.find((e) => e.slug === 'historisk')?.attendeeCount).toBe(42);
-		expect(past.find((e) => e.slug === 'vanlig')?.attendeeCount).toBeNull();
+		expect(past.find((e) => e.slug === 'manuell')?.attendeeCount).toBe(37);
+		expect(past.find((e) => e.slug === 'uten')?.attendeeCount).toBeNull();
 	});
 
 	it('maps database rows to the page shape', () => {

@@ -11,7 +11,9 @@ const rows: FeedRow[] = [
 		venue_name: 'Biblioteket',
 		venue_address: '',
 		description_json: { type: 'doc', content: [] },
-		status: 'published'
+		status: 'published',
+		sequence: 0,
+		updated_at: '2026-12-01T08:00:00Z'
 	},
 	{
 		id: '6f1c2a4e-0000-4000-8000-000000000002',
@@ -22,7 +24,9 @@ const rows: FeedRow[] = [
 		venue_name: '',
 		venue_address: '',
 		description_json: { type: 'doc', content: [] },
-		status: 'cancelled'
+		status: 'cancelled',
+		sequence: 2,
+		updated_at: '2026-12-02T08:00:00Z'
 	}
 ];
 
