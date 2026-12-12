@@ -61,7 +61,7 @@ describe('parseEventForm (event)', () => {
 		});
 	});
 
-	it('sanitises the description', () => {
+	it('rejects an unreadable description', () => {
 		const result = parseEventForm(form({ description: '{not json' }), {
 			mode: 'event',
 			now: NOW,
@@ -69,6 +69,29 @@ describe('parseEventForm (event)', () => {
 		});
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.errors.description).toBeTruthy();
+	});
+
+	it('sanitises a valid description', () => {
+		const raw = JSON.stringify({
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [{ type: 'text', text: 'Hei', marks: [{ type: 'underline' }] }]
+				},
+				{ type: 'script', content: [{ type: 'text', text: 'evil' }] }
+			]
+		});
+		const result = parseEventForm(form({ description: raw }), {
+			mode: 'event',
+			now: NOW,
+			hasCover: false
+		});
+		expect(result.ok).toBe(true);
+		if (result.ok) {
+			expect(JSON.stringify(result.input.description)).not.toMatch(/underline|script/);
+			expect(JSON.stringify(result.input.description)).toContain('Hei');
+		}
 	});
 
 	it('requires a title and a slug', () => {
@@ -79,7 +102,19 @@ describe('parseEventForm (event)', () => {
 	it('rejects reserved and malformed slugs', () => {
 		expect(errorsOf({ slug: 'Admin' }).slug).toBe('Denne adressen er reservert.');
 		expect(errorsOf({ slug: 'admin' }).slug).toBe('Denne adressen er reservert.');
+		expect(errorsOf({ slug: 'join' }).slug).toBe('Denne adressen er reservert.');
+		expect(errorsOf({ slug: 'calendar' }).slug).toBe('Denne adressen er reservert.');
 		expect(errorsOf({ slug: 'a--b' }).slug).toBe('Bruk små bokstaver, tall og bindestrek.');
+	});
+
+	it('limits a typed slug to 60 characters', () => {
+		expect(errorsOf({ slug: 'a'.repeat(61) }).slug).toBe('Adressen kan være høyst 60 tegn.');
+		const ok = parseEventForm(form({ slug: 'a'.repeat(60) }), {
+			mode: 'event',
+			now: NOW,
+			hasCover: false
+		});
+		expect(ok.ok).toBe(true);
 	});
 
 	it('validates the times', () => {

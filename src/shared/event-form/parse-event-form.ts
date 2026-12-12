@@ -2,8 +2,8 @@ import { osloLocalToIso } from '#shared/format/oslo-time.ts';
 import { parseRichTextField } from '#shared/rich-text/sanitize.ts';
 import type { EventFormErrors, EventFormMode, EventFormValues, EventInput } from './types';
 
-/** Slugs that would collide with fixed routes next to a meeting's address. */
-const RESERVED_SLUGS = new Set(['admin', 'new', 'edit', 'api', 'past', 'events', 'me', 'log-in']);
+/** Mirrors the database constraint events_slug_check. */
+const RESERVED_SLUGS = new Set(['admin', 'join', 'calendar']);
 const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function text(form: FormData, name: string): string {
@@ -39,6 +39,7 @@ export function parseEventForm(
 	if (!slug) errors.slug = 'Skriv en adresse.';
 	else if (RESERVED_SLUGS.has(slug.toLowerCase())) errors.slug = 'Denne adressen er reservert.';
 	else if (!SLUG_FORMAT.test(slug)) errors.slug = 'Bruk små bokstaver, tall og bindestrek.';
+	else if (slug.length > 60) errors.slug = 'Adressen kan være høyst 60 tegn.';
 
 	let startsAt = '';
 	const startRaw = values.starts_at.trim();
