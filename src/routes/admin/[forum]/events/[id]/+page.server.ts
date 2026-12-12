@@ -71,10 +71,13 @@ export const actions = {
 		return { published: true };
 	},
 
-	unpublish: async ({ locals, params }) => {
-		const { event } = await guard(locals, params);
+	// Like publish: the posted form is saved first; if that fails it stays published.
+	unpublish: async ({ request, locals, params }) => {
+		const { forum, event } = await guard(locals, params);
+		const saved = await saveForm(request, locals, forum.id, event);
+		if ('failure' in saved) return saved.failure;
 		const result = await unpublishEvent(locals.db, event.id);
-		if (!result.ok) return fail(400, { errors: result.errors, values: formValuesOf(event) });
+		if (!result.ok) return fail(400, { errors: result.errors, values: saved.values });
 		return { unpublished: true };
 	},
 

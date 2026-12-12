@@ -91,12 +91,24 @@ test.describe('publishing', () => {
 		expect(ics).toContain('SUMMARY:Publiseringsmøte endret');
 	});
 
-	test('«Gjør om til utkast» hides the meeting from the public pages', async () => {
+	test('«Gjør om til utkast» with an invalid edit shows the error and keeps it published', async () => {
 		await open(page, editUrl);
+		await page.getByLabel('Slutt').fill(local(49, 20));
+		await page.getByRole('button', { name: 'Gjør om til utkast' }).click();
+		await expect(page.getByText('Slutt må være etter start.')).toBeVisible();
+		await expect(page.getByText('Publisert', { exact: true })).toBeVisible();
+		expect((await page.request.get(publicUrl)).status()).toBe(200);
+	});
+
+	test('«Gjør om til utkast» saves the edits and hides the meeting from the public pages', async () => {
+		await open(page, editUrl);
+		await page.getByLabel('Tittel').fill('Publiseringsmøte som utkast');
 		await page.getByRole('button', { name: 'Gjør om til utkast' }).click();
 		await expect(page.getByText('Møtet er nå et utkast.')).toBeVisible();
 		await expect(page.getByText('Utkast', { exact: true })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Publiser' })).toBeVisible();
+		await page.reload();
+		await expect(page.getByLabel('Tittel')).toHaveValue('Publiseringsmøte som utkast');
 
 		// Gone from the list even for the organizer, whose session can read drafts.
 		await open(page, '/e2e-admin');
