@@ -4,7 +4,7 @@
 -- arrangor@testforum.test (organizer in testforum).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(72);
 
 -- Rows changed by one statement (a data-modifying CTE cannot run inside results_eq).
 create function pg_temp.affected(p_sql text) returns int
@@ -21,7 +21,7 @@ $fn$;
 select has_function('public', 'is_forum_organizer', array['uuid'], 'is_forum_organizer exists');
 select has_function('public', 'cover_forum_id', array['text'], 'cover_forum_id exists');
 
--- Setup as superuser: a fresh member of ksuitf and a draft in testforum.
+-- Setup as superuser: a fresh member of ksuitf, a draft and a cover object in testforum.
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('cccccccc-0000-0000-0000-000000000003', 'medlem@example.no', now(), 'authenticated', 'authenticated');
 insert into public.forum_memberships (forum_id, profile_id, role, status, source)
@@ -31,6 +31,9 @@ from public.forums where slug = 'ksuitf';
 insert into public.events (forum_id, slug, title, starts_at, ends_at)
 select id, 'test-utkast', 'Testforumets utkast', now() + interval '3 days', now() + interval '3 days 2 hours'
 from public.forums where slug = 'testforum';
+
+insert into storage.objects (bucket_id, name)
+select 'event-covers', id || '/x/t.webp' from public.forums where slug = 'testforum';
 
 select results_eq(
   $$select f.slug, m.role, m.status, m.source
@@ -274,6 +277,30 @@ select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('event-covers', 'not-a-uuid/y.webp')$$,
   '42501', null, 'a non-uuid folder is refused without a cast error'
 );
+-- Direct deletes are blocked by Storage's own trigger unless this is set; the Storage
+-- API sets it, then RLS decides.
+set local storage.allow_delete_query = 'true';
+select is(
+  pg_temp.affected($$delete from storage.objects where bucket_id = 'event-covers'
+    and name = (select id from public.forums where slug = 'ksuitf') || '/x/y.webp'$$),
+  1,
+  'organizer deletes a cover in own forum folder'
+);
+select is(
+  pg_temp.affected($$delete from storage.objects where bucket_id = 'event-covers'
+    and name = (select id from public.forums where slug = 'testforum') || '/x/t.webp'$$),
+  0,
+  'organizer cannot delete a cover in another forum folder'
+);
+reset storage.allow_delete_query;
+reset role;
+select is(
+  (select count(*)::int from storage.objects where bucket_id = 'event-covers'
+    and name = (select id from public.forums where slug = 'testforum') || '/x/t.webp'),
+  1,
+  'the other forum''s cover is still there'
+);
+set local role authenticated;
 
 -- Organizer of testforum sees its draft
 set local request.jwt.claims = '{"sub":"0e0e0000-0000-4000-8000-000000000002","role":"authenticated"}';
