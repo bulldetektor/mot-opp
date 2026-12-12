@@ -119,6 +119,13 @@
 		}
 	}
 
+	// A toolbar click must not move focus out of the editor: Tiptap's focus() gives it
+	// back only on the next animation frame, and keys typed before that go to the
+	// button and are lost (and the selection the mark applies to can change).
+	function keepEditorFocus(event: MouseEvent) {
+		event.preventDefault();
+	}
+
 	type Tool = { label: string; text: string; active?: () => boolean; run: () => void };
 
 	const tools: Tool[] = [
@@ -186,6 +193,7 @@
 				title={tool.label}
 				aria-pressed={tool.active ? tool.active() : undefined}
 				disabled={!editor}
+				onmousedown={keepEditorFocus}
 				onclick={tool.run}
 				class="min-w-9 cursor-pointer rounded px-2 py-1 text-sm font-semibold text-ink hover:bg-line/50 disabled:cursor-default disabled:opacity-50 aria-pressed:bg-accent aria-pressed:text-on-accent"
 			>

@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { isoToOsloLocal } from '#shared/format/oslo-time.ts';
 import { organizerState } from '#shared/testing/auth-state.ts';
 import { open } from '#shared/testing/mailpit.ts';
 
@@ -9,8 +10,7 @@ import { open } from '#shared/testing/mailpit.ts';
 
 /** A datetime-local value `hours` from now (read as Oslo time by the form). */
 function localAt(hours: number): string {
-	const oslo = new Date(Date.now() + hours * 60 * 60 * 1000 + 2 * 60 * 60 * 1000);
-	return oslo.toISOString().slice(0, 16);
+	return isoToOsloLocal(new Date(Date.now() + hours * 60 * 60 * 1000).toISOString());
 }
 
 test.describe('past meetings and turnout', () => {
