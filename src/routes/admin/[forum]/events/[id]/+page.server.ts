@@ -1,4 +1,5 @@
 import { error, fail, redirect, type ActionFailure } from '@sveltejs/kit';
+import { PUBLIC_SITE_URL } from '$app/env/public';
 import { SUPABASE_URL } from '$app/env/private';
 import {
 	deleteEvent,
@@ -20,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 	if (!event) error(404);
 	return {
 		event,
+		siteUrl: PUBLIC_SITE_URL,
 		values: formValuesOf(event),
 		coverUrl: event.coverPath ? coverImageUrl(SUPABASE_URL, event.coverPath) : null
 	};

@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { organizerState } from '#shared/testing/auth-state.ts';
+import { dateIn, fillWhen } from '#shared/testing/event-form.ts';
 import { freshAddress, open, signIn } from '#shared/testing/mailpit.ts';
 
 // Needs the local Supabase stack with seed data (pnpm db:start && pnpm db:env).
@@ -7,12 +8,6 @@ import { freshAddress, open, signIn } from '#shared/testing/mailpit.ts';
 // run by the setup project (auth.setup.ts); the organizer tests reuse those sessions.
 
 const COVER = 'src/shared/testing/fixtures/cover.png';
-
-/** A datetime-local value `days` from now (read as Oslo time by the form). */
-function local(days: number, hour: number): string {
-	const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-	return `${date.toISOString().slice(0, 10)}T${String(hour).padStart(2, '0')}:00`;
-}
 
 test('anonymous visitors get 404 in the admin area', async ({ request }) => {
 	expect((await request.get('/admin/ksuitf')).status()).toBe(404);
@@ -102,7 +97,6 @@ test.describe('organizers create and edit meetings', () => {
 
 	let context: BrowserContext;
 	let page: Page;
-	const slug = `e2e-${Date.now()}`;
 	let editUrl = '';
 	let coverSrc = '';
 
@@ -115,16 +109,75 @@ test.describe('organizers create and edit meetings', () => {
 		await context.close();
 	});
 
-	test('end before start is refused and the typed values are kept', async () => {
+	test('a missing date is refused and the typed values are kept', async () => {
 		await open(page, '/admin/e2e-admin/events/new');
-		await page.getByLabel('Tittel').fill('Feil tider');
-		await page.getByLabel('Start').fill(local(40, 18));
-		await page.getByLabel('Slutt').fill(local(40, 17));
+		await page.getByLabel('Tittel').fill('Uten dato');
+		await page.getByLabel('Gateadresse').fill('Storgata 1');
 		await page.getByRole('button', { name: 'Lagre utkast' }).click();
-		await expect(page.getByText('Slutt må være etter start.')).toBeVisible();
+		await expect(page.getByText('Velg dato.')).toBeVisible();
+		await expect(page.getByText('Velg starttidspunkt.')).toBeVisible();
 		await expect(page).toHaveURL('/admin/e2e-admin/events/new');
-		await expect(page.getByLabel('Tittel')).toHaveValue('Feil tider');
-		await expect(page.getByLabel('Slutt')).toHaveValue(local(40, 17));
+		await expect(page.getByLabel('Tittel')).toHaveValue('Uten dato');
+		await expect(page.getByLabel('Gateadresse')).toHaveValue('Storgata 1');
+	});
+
+	test('the form has date, 24-hour start, duration and no web address field', async () => {
+		await open(page, '/admin/e2e-admin/events/new');
+		await expect(page.getByLabel('Adresse', { exact: true })).toHaveCount(0);
+		await expect(page.getByLabel('Varighet')).toHaveValue('120');
+		const options = await page.getByLabel('Start').locator('option').allTextContents();
+		expect(options).toContain('19:00');
+		expect(options.some((text) => /AM|PM/i.test(text))).toBe(false);
+		await expect(
+			page.getByLabel('Varighet').locator('option', { hasText: '1,5 timer' })
+		).toHaveCount(1);
+	});
+
+	test('postal code, town, location and directions are saved and shown again', async () => {
+		await page.route('https://ws.geonorge.no/**', (route) => route.abort());
+		await open(page, '/admin/e2e-admin/events/new');
+		await page.getByLabel('Tittel').fill('Adressemøte');
+		await fillWhen(page, { date: dateIn(46), start: '19:00', duration: '90' });
+		await page.getByLabel('Gateadresse').fill('Kaibakken 1');
+		await page.getByLabel('Postnummer').fill('6517');
+		await page.getByLabel('Poststed').fill('Kristiansund');
+		await page.getByLabel('Lokasjon').fill('Kontali Analyse');
+		await page.getByLabel('Slik finner du fram').fill('Inngang fra baksiden.');
+		await page.getByRole('button', { name: 'Lagre utkast' }).click();
+		await expect(page).toHaveURL(/\/admin\/e2e-admin\/events\/[0-9a-f-]{36}$/);
+		const url = new URL(page.url()).pathname;
+
+		await page.goto(url);
+		await expect(page.getByLabel('Gateadresse')).toHaveValue('Kaibakken 1');
+		await expect(page.getByLabel('Postnummer')).toHaveValue('6517');
+		await expect(page.getByLabel('Poststed')).toHaveValue('Kristiansund');
+		await expect(page.getByLabel('Lokasjon')).toHaveValue('Kontali Analyse');
+		await expect(page.getByLabel('Slik finner du fram')).toHaveValue('Inngang fra baksiden.');
+		await expect(page.getByLabel('Start')).toHaveValue('19:00');
+		await expect(page.getByLabel('Varighet')).toHaveValue('90');
+		await expect(
+			page.getByText('Nettadressen lages fra tittelen når møtet publiseres.')
+		).toBeVisible();
+		await page.unroute('https://ws.geonorge.no/**');
+
+		page.once('dialog', (dialog) => void dialog.accept());
+		await page.getByRole('button', { name: 'Slett møtet' }).click();
+		await expect(page).toHaveURL('/admin/e2e-admin');
+	});
+
+	test('the town is filled in from the postal code, but a typed town is kept', async () => {
+		await page.route('https://ws.geonorge.no/**', (route) =>
+			route.fulfill({ json: { adresser: [{ poststed: 'KRISTIANSUND N' }] } })
+		);
+		await open(page, '/admin/e2e-admin/events/new');
+		await page.getByLabel('Postnummer').fill('6517');
+		await expect(page.getByLabel('Poststed')).toHaveValue('Kristiansund N');
+
+		await page.getByLabel('Poststed').fill('Egen by');
+		await page.getByLabel('Postnummer').fill('6518');
+		await expect(page.getByLabel('Postnummer')).toHaveValue('6518');
+		await expect(page.getByLabel('Poststed')).toHaveValue('Egen by');
+		await page.unroute('https://ws.geonorge.no/**');
 	});
 
 	test('creates a draft with a description and a cover image', async () => {
@@ -134,11 +187,8 @@ test.describe('organizers create and edit meetings', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytt møte');
 
 		await page.getByLabel('Tittel').fill('E2E-møte');
-		await expect(page.getByLabel('Adresse', { exact: true })).toHaveValue('e2e-mote');
-		await page.getByLabel('Adresse', { exact: true }).fill(slug);
-		await page.getByLabel('Start').fill(local(45, 18));
-		await page.getByLabel('Slutt').fill(local(45, 20));
-		await page.getByLabel('Sted').fill('Testlokalet');
+		await fillWhen(page, { date: dateIn(45), start: '18:00' });
+		await page.getByLabel('Lokasjon').fill('Testlokalet');
 
 		const editor = page.getByRole('textbox', { name: 'Beskrivelse', exact: true });
 		await editor.click();
@@ -158,7 +208,6 @@ test.describe('organizers create and edit meetings', () => {
 		editUrl = new URL(page.url()).pathname;
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rediger møte');
 		await expect(page.getByText('Utkast', { exact: true })).toBeVisible();
-		await expect(page.getByLabel('Adresse', { exact: true })).toHaveValue(slug);
 		await expect(editor.locator('strong')).toHaveText('fet tekst');
 		await expect(editor).toContainText('Velkommen til fet tekst');
 		await expect(page.getByLabel('Beskrivelse av bildet')).toHaveValue('Et blått bilde');
@@ -184,16 +233,16 @@ test.describe('organizers create and edit meetings', () => {
 		// Even the organizer, whose session can read drafts, does not see it publicly.
 		await open(page, '/e2e-admin');
 		await expect(page.getByText('E2E-møte')).toHaveCount(0);
-		expect((await page.goto(`/e2e-admin/${slug}`))?.status()).toBe(404);
+		expect((await page.goto('/e2e-admin/e2e-mote'))?.status()).toBe(404);
 	});
 
 	test('saves changes on the edit page', async () => {
 		await open(page, editUrl);
-		await page.getByLabel('Sted').fill('Nytt lokale');
+		await page.getByLabel('Lokasjon').fill('Nytt lokale');
 		await page.getByRole('button', { name: 'Lagre utkast' }).click();
 		await expect(page.getByText('Lagret', { exact: true })).toBeVisible();
 		await page.reload();
-		await expect(page.getByLabel('Sted')).toHaveValue('Nytt lokale');
+		await expect(page.getByLabel('Lokasjon')).toHaveValue('Nytt lokale');
 	});
 
 	test('deletes the draft and its cover', async () => {

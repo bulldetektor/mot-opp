@@ -3,6 +3,8 @@
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
 	import { osloLocalToIso } from '#shared/format/oslo-time.ts';
+	import { lookupTown } from './postal-town.ts';
+	import { durationOptions, startTimeOptions } from './time-options.ts';
 	import CoverField from './CoverField.svelte';
 	import RichTextEditor from './RichTextEditor.svelte';
 	import type { EventFormErrors, EventFormMode, EventFormValues } from './types';
@@ -30,6 +32,21 @@
 	let title = $state(initial.title);
 	let date = $state(initial.date);
 	let startTime = $state(initial.start_time);
+	let duration = $state(initial.duration || '120');
+	let postalCode = $state(initial.venue_postal_code);
+	let city = $state(initial.venue_city);
+	// The town a lookup filled in: it is replaced by the next lookup, a typed one is not.
+	let lookedUpCity = '';
+
+	async function fillTown() {
+		const code = postalCode;
+		const town = await lookupTown(code);
+		if (town === null || code !== postalCode) return;
+		if (city === '' || city === lookedUpCity) {
+			city = town;
+			lookedUpCity = town;
+		}
+	}
 
 	const started = $derived.by(() => {
 		const iso = osloLocalToIso(`${date}T${startTime}`);
@@ -98,39 +115,41 @@
 		</div>
 		<div class="space-y-2">
 			<label for="start_time" class="block font-semibold">Start</label>
-			<input
+			<select
 				id="start_time"
 				name="start_time"
-				type="text"
 				required
-				placeholder="18:00"
 				bind:value={startTime}
 				aria-invalid={invalid('startTime')}
 				aria-describedby={describedBy('startTime', 'start_time')}
 				class={field}
-			/>
+			>
+				{#if startTime === ''}
+					<option value="" disabled>Velg tid</option>
+				{/if}
+				{#each startTimeOptions(startTime) as option (option)}
+					<option value={option}>{option}</option>
+				{/each}
+			</select>
 			{@render error('startTime', 'start_time')}
 		</div>
 		<div class="space-y-2">
 			<label for="duration" class="block font-semibold">Varighet</label>
-			<input
+			<select
 				id="duration"
 				name="duration"
-				type="text"
-				inputmode="numeric"
 				required
-				value={values.duration}
+				bind:value={duration}
 				aria-invalid={invalid('duration')}
 				aria-describedby={describedBy('duration', 'duration')}
 				class={field}
-			/>
+			>
+				{#each durationOptions(Number(duration) || undefined) as option (option.value)}
+					<option value={option.value}>{option.label}</option>
+				{/each}
+			</select>
 			{@render error('duration', 'duration')}
 		</div>
-	</div>
-
-	<div class="space-y-2">
-		<label for="venue_name" class="block font-semibold">Sted</label>
-		<input id="venue_name" name="venue_name" type="text" value={values.venue_name} class={field} />
 	</div>
 
 	<div class="space-y-2">
@@ -152,7 +171,9 @@
 				name="venue_postal_code"
 				type="text"
 				inputmode="numeric"
-				value={values.venue_postal_code}
+				maxlength="4"
+				bind:value={postalCode}
+				oninput={fillTown}
 				aria-invalid={invalid('venuePostalCode')}
 				aria-describedby={describedBy('venuePostalCode', 'venue_postal_code')}
 				class={field}
@@ -161,14 +182,21 @@
 		</div>
 		<div class="space-y-2">
 			<label for="venue_city" class="block font-semibold">Poststed</label>
-			<input
-				id="venue_city"
-				name="venue_city"
-				type="text"
-				value={values.venue_city}
-				class={field}
-			/>
+			<input id="venue_city" name="venue_city" type="text" bind:value={city} class={field} />
 		</div>
+	</div>
+
+	<div class="space-y-2">
+		<label for="venue_name" class="block font-semibold">Lokasjon</label>
+		<p id="venue_name-hint" class="text-sm text-muted">Valgfritt, f.eks. Kristiansund bibliotek</p>
+		<input
+			id="venue_name"
+			name="venue_name"
+			type="text"
+			value={values.venue_name}
+			aria-describedby="venue_name-hint"
+			class={field}
+		/>
 	</div>
 
 	<div class="space-y-2">
@@ -191,6 +219,7 @@
 			id="directions"
 			name="directions"
 			rows="3"
+			maxlength="1000"
 			value={values.directions}
 			aria-invalid={invalid('directions')}
 			aria-describedby={describedBy('directions', 'directions')}

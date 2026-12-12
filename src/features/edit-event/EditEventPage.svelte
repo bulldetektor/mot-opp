@@ -22,6 +22,7 @@
 		errors,
 		coverUrl,
 		saved,
+		siteUrl = '',
 		notice = null,
 		actions
 	}: {
@@ -32,12 +33,19 @@
 		errors: EventFormErrors;
 		coverUrl: string | null;
 		saved: boolean;
+		siteUrl?: string;
 		notice?: Snippet | null;
 		actions?: Snippet;
 	} = $props();
 
 	const heading = $derived(
 		event ? 'Rediger møte' : mode === 'past' ? 'Registrer tidligere møte' : 'Nytt møte'
+	);
+	// The public path is fixed at publishing; before that it follows the title.
+	const webAddress = $derived(
+		event?.publishedAt
+			? resolve('/[forum]/[event]', { forum: forum.slug, event: event.slug })
+			: null
 	);
 	const canDelete = $derived(event !== null && (event.publishedAt === null || event.isHistorical));
 	const primary =
@@ -68,6 +76,19 @@
 			</p>
 		{/if}
 	</div>
+
+	{#if event}
+		<p class="text-sm">
+			{#if webAddress}
+				<span class="font-semibold">Nettadresse</span>
+				<a href={webAddress} class="text-accent underline">
+					{new URL(siteUrl).host}{webAddress}
+				</a>
+			{:else}
+				Nettadressen lages fra tittelen når møtet publiseres.
+			{/if}
+		</p>
+	{/if}
 
 	<!-- Remount after a save, so the form shows exactly what was stored. -->
 	{#key event}

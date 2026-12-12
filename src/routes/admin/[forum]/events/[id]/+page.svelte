@@ -31,6 +31,7 @@
 {/snippet}
 
 <EditEventPage
+	siteUrl={data.siteUrl}
 	forum={data.forum}
 	mode={data.event.isHistorical ? 'past' : 'event'}
 	event={data.event}
