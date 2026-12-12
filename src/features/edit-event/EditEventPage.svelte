@@ -22,6 +22,7 @@
 		errors,
 		coverUrl,
 		saved,
+		notice = null,
 		actions
 	}: {
 		forum: { slug: string; name: string };
@@ -31,6 +32,7 @@
 		errors: EventFormErrors;
 		coverUrl: string | null;
 		saved: boolean;
+		notice?: Snippet | null;
 		actions?: Snippet;
 	} = $props();
 
@@ -68,7 +70,9 @@
 	{#key event}
 		<EventForm {mode} {values} {errors} slugLocked={event?.publishedAt != null} {coverUrl}>
 			{#if event}
-				<button type="submit" formaction="?/save" class={primary}>Lagre</button>
+				<button type="submit" formaction="?/save" class={primary}>
+					{event.status === 'draft' ? 'Lagre utkast' : 'Lagre'}
+				</button>
 				{@render actions?.()}
 			{:else}
 				<button type="submit" class={primary}>Lagre utkast</button>
@@ -79,6 +83,7 @@
 	{#if saved}
 		<p class="font-semibold" role="status">Lagret</p>
 	{/if}
+	{@render notice?.()}
 
 	{#if canDelete}
 		<form

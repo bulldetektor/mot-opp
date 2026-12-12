@@ -1,9 +1,10 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { organizerState } from '#shared/testing/auth-state.ts';
 import { freshAddress, open, signIn } from '#shared/testing/mailpit.ts';
 
 // Needs the local Supabase stack with seed data (pnpm db:start && pnpm db:env).
-// The seed organizers can get one sign-in e-mail per 60 s, so each signs in once here
-// and the organizer tests share that session (serial).
+// The seed organizers can get one sign-in e-mail per 60 s, so they are signed in once per
+// run by the setup project (auth.setup.ts); the organizer tests reuse those sessions.
 
 const COVER = 'src/shared/testing/fixtures/cover.png';
 
@@ -38,9 +39,8 @@ test.describe('organizers', () => {
 	let secretDraftUrl = '';
 
 	test.beforeAll(async ({ browser }) => {
-		context = await browser.newContext();
+		context = await browser.newContext({ storageState: organizerState.ksuitf });
 		page = await context.newPage();
-		await signIn(page, context.request, 'arrangor@ksuitf.test');
 	});
 
 	test.afterAll(async () => {
@@ -139,7 +139,7 @@ test.describe('organizers', () => {
 	test('saves changes on the edit page', async () => {
 		await open(page, editUrl);
 		await page.getByLabel('Sted').fill('Nytt lokale');
-		await page.getByRole('button', { name: 'Lagre', exact: true }).click();
+		await page.getByRole('button', { name: 'Lagre utkast' }).click();
 		await expect(page.getByText('Lagret', { exact: true })).toBeVisible();
 		await page.reload();
 		await expect(page.getByLabel('Sted')).toHaveValue('Nytt lokale');
@@ -159,9 +159,9 @@ test.describe('organizers', () => {
 	});
 
 	test("an organizer of another forum gets 404 for this forum's admin", async ({ browser }) => {
-		const other = await browser.newContext();
+		const other = await browser.newContext({ storageState: organizerState.testforum });
 		const otherPage = await other.newPage();
-		await signIn(otherPage, other.request, 'arrangor@testforum.test');
+		await open(otherPage, '/me');
 		await expect(otherPage.getByRole('link', { name: 'Administrer Testforum' })).toBeVisible();
 		await expect(otherPage.getByRole('link', { name: 'Administrer KSU IT-Forum' })).toHaveCount(0);
 

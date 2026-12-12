@@ -8,5 +8,9 @@ export default defineConfig({
 	webServer: { command: 'pnpm build && pnpm preview', port: 4173, timeout: 180_000 },
 	// localhost, not 127.0.0.1: session cookies drop the secure flag only for localhost.
 	use: { baseURL: 'http://localhost:4173' },
-	testMatch: '**/*.e2e.{ts,js}'
+	projects: [
+		// Signs the seed organizers in once; organizer tests reuse the saved sessions.
+		{ name: 'setup', testMatch: '**/auth.setup.ts' },
+		{ name: 'e2e', testMatch: '**/*.e2e.{ts,js}', dependencies: ['setup'] }
+	]
 });

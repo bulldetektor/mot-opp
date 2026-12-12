@@ -99,7 +99,7 @@
 		<label for="slug" class="block font-semibold">Adresse</label>
 		<p id="slug-hint" class="text-sm text-muted">
 			{#if slugLocked}
-				Adressen er låst fordi møtet er publisert, så delte lenker fortsetter å virke.
+				Adressen er låst etter publisering.
 			{:else}
 				Siste del av lenken til møtet. Små bokstaver, tall og bindestrek.
 			{/if}
