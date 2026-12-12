@@ -21,9 +21,10 @@ test.describe('past meetings and turnout', () => {
 	const stamp = Date.now();
 	const pastSlug = `e2e-past-${stamp}`;
 	const turnoutSlug = `e2e-turnout-${stamp}`;
+	let pastEditUrl = '';
 
 	test.beforeAll(async ({ browser }) => {
-		context = await browser.newContext({ storageState: organizerState.ksuitf });
+		context = await browser.newContext({ storageState: organizerState.e2eAdmin });
 		page = await context.newPage();
 	});
 
@@ -43,7 +44,7 @@ test.describe('past meetings and turnout', () => {
 	}
 
 	test('registers a past meeting; it is listed with its turnout', async () => {
-		await open(page, '/admin/ksuitf/events/new?past');
+		await open(page, '/admin/e2e-admin/events/new?past');
 		await expect(page.getByRole('heading', { name: 'Registrer tidligere møte' })).toBeVisible();
 		await expect(
 			page.getByText('Møtet publiseres med en gang og sender ingen e-post.')
@@ -52,9 +53,10 @@ test.describe('past meetings and turnout', () => {
 		await fillBasics('Tidligere testmøte', pastSlug, '2024-03-14T18:00', '2024-03-14T20:00');
 		await page.getByLabel('Antall deltakere').fill('41');
 		await page.getByRole('button', { name: 'Lagre', exact: true }).click();
-		await expect(page).toHaveURL(/\/admin\/ksuitf\/events\/[0-9a-f-]{36}$/);
+		await expect(page).toHaveURL(/\/admin\/e2e-admin\/events\/[0-9a-f-]{36}$/);
+		pastEditUrl = new URL(page.url()).pathname;
 
-		await open(page, '/ksuitf');
+		await open(page, '/e2e-admin');
 		const past = page.getByRole('region', { name: 'Tidligere møter' });
 		const row = past.getByRole('listitem').filter({ hasText: 'Tidligere testmøte' });
 		await expect(row).toHaveCount(1);
@@ -62,7 +64,7 @@ test.describe('past meetings and turnout', () => {
 	});
 
 	test('a start in the future is refused', async () => {
-		await open(page, '/admin/ksuitf/events/new?past');
+		await open(page, '/admin/e2e-admin/events/new?past');
 		await fillBasics('Fremtidig', `${pastSlug}-f`, localAt(48), localAt(50));
 		await page.getByLabel('Antall deltakere').fill('3');
 		await page.getByRole('button', { name: 'Lagre', exact: true }).click();
@@ -70,20 +72,18 @@ test.describe('past meetings and turnout', () => {
 	});
 
 	test('deletes the past meeting', async () => {
-		await open(page, '/admin/ksuitf');
-		await page.getByRole('link', { name: /Tidligere testmøte/ }).click();
+		await open(page, pastEditUrl);
 		page.once('dialog', (dialog) => dialog.accept());
 		await page.getByRole('button', { name: 'Slett møtet' }).click();
-		await expect(page).toHaveURL(/\/admin\/ksuitf$/);
-		await open(page, '/ksuitf');
-		await expect(page.getByText('Tidligere testmøte')).toHaveCount(0);
+		await expect(page).toHaveURL(/\/admin\/e2e-admin$/);
+		expect((await page.goto(`/e2e-admin/${pastSlug}`))?.status()).toBe(404);
 	});
 
 	test('turnout on an ordinary meeting shows on its page', async () => {
-		await open(page, '/admin/ksuitf/events/new');
+		await open(page, '/admin/e2e-admin/events/new');
 		await fillBasics('Oppmøtemøte', turnoutSlug, localAt(-2), localAt(1));
 		await page.getByRole('button', { name: 'Lagre utkast' }).click();
-		await expect(page).toHaveURL(/\/admin\/ksuitf\/events\/[0-9a-f-]{36}$/);
+		await expect(page).toHaveURL(/\/admin\/e2e-admin\/events\/[0-9a-f-]{36}$/);
 		const editUrl = new URL(page.url()).pathname;
 		await page.getByRole('button', { name: 'Publiser' }).click();
 		await expect(page.getByText(/Publisert\. Møtet vises nå på/)).toBeVisible();
@@ -92,7 +92,7 @@ test.describe('past meetings and turnout', () => {
 		await page.getByRole('button', { name: 'Lagre', exact: true }).click();
 		await expect(page.getByRole('status').filter({ hasText: 'Lagret' })).toBeVisible();
 
-		await open(page, `/ksuitf/${turnoutSlug}`);
+		await open(page, `/e2e-admin/${turnoutSlug}`);
 		await expect(page.getByText('23 deltakere')).toBeVisible();
 
 		// Back to a draft, so the meeting does not linger in the public lists.

@@ -1,5 +1,5 @@
 -- Forums: table shape, public visibility (RLS + column grants) and constraints.
--- Relies on data from migrations (ksuitf) and supabase/seed.sql (testforum, arkivert).
+-- Relies on data from migrations (ksuitf) and supabase/seed.sql (testforum, arkivert, e2e-admin).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(34);
@@ -18,7 +18,7 @@ set local role anon;
 
 select results_eq(
   $$select slug from public.forums order by slug$$,
-  array['ksuitf', 'testforum'],
+  array['e2e-admin', 'ksuitf', 'testforum'],
   'anon sees active forums only'
 );
 select throws_ok(

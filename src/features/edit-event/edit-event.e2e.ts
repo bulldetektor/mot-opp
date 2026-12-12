@@ -28,14 +28,11 @@ test('a member who is not an organizer gets 404', async ({ page, request }) => {
 	expect((await page.goto('/admin/ksuitf'))?.status()).toBe(404);
 });
 
-test.describe('organizers', () => {
+test.describe('organizer of ksuitf (seed data, nothing is changed)', () => {
 	test.describe.configure({ mode: 'serial' });
 
 	let context: BrowserContext;
 	let page: Page;
-	const slug = `e2e-${Date.now()}`;
-	let editUrl = '';
-	let coverSrc = '';
 	let secretDraftUrl = '';
 
 	test.beforeAll(async ({ browser }) => {
@@ -64,22 +61,76 @@ test.describe('organizers', () => {
 		);
 	});
 
+	test("an organizer of another forum gets 404 for this forum's admin", async ({ browser }) => {
+		const other = await browser.newContext({ storageState: organizerState.testforum });
+		const otherPage = await other.newPage();
+		await open(otherPage, '/me');
+		await expect(otherPage.getByRole('link', { name: 'Administrer Testforum' })).toBeVisible();
+		await expect(otherPage.getByRole('link', { name: 'Administrer KSU IT-Forum' })).toHaveCount(0);
+
+		expect((await otherPage.goto('/admin/testforum'))?.status()).toBe(200);
+		expect((await otherPage.goto('/admin/ksuitf'))?.status()).toBe(404);
+		expect((await otherPage.goto(secretDraftUrl))?.status()).toBe(404);
+
+		// Actions have their own guard: a direct delete of the other forum's draft is refused.
+		const res = await other.request.post(`${secretDraftUrl}?/delete`, {
+			headers: { origin: 'http://localhost:4173' },
+			form: {}
+		});
+		expect(res.status()).toBe(404);
+		await other.close();
+
+		await open(page, secretDraftUrl);
+		await expect(page.getByLabel('Tittel')).toHaveValue('Hemmelig utkast');
+	});
+
+	test("the ksuitf and e2e-admin organizers get 404 in each other's admin", async ({ browser }) => {
+		expect((await page.goto('/admin/e2e-admin'))?.status()).toBe(404);
+		const other = await browser.newContext({ storageState: organizerState.e2eAdmin });
+		const otherPage = await other.newPage();
+		expect((await otherPage.goto('/admin/e2e-admin'))?.status()).toBe(200);
+		expect((await otherPage.goto('/admin/ksuitf'))?.status()).toBe(404);
+		expect((await otherPage.goto(secretDraftUrl))?.status()).toBe(404);
+		await other.close();
+	});
+});
+
+// Meetings are created only in the e2e-admin forum, so the other forums' public lists
+// stay exact even when a test here fails halfway.
+test.describe('organizers create and edit meetings', () => {
+	test.describe.configure({ mode: 'serial' });
+
+	let context: BrowserContext;
+	let page: Page;
+	const slug = `e2e-${Date.now()}`;
+	let editUrl = '';
+	let coverSrc = '';
+
+	test.beforeAll(async ({ browser }) => {
+		context = await browser.newContext({ storageState: organizerState.e2eAdmin });
+		page = await context.newPage();
+	});
+
+	test.afterAll(async () => {
+		await context.close();
+	});
+
 	test('end before start is refused and the typed values are kept', async () => {
-		await open(page, '/admin/ksuitf/events/new');
+		await open(page, '/admin/e2e-admin/events/new');
 		await page.getByLabel('Tittel').fill('Feil tider');
 		await page.getByLabel('Start').fill(local(40, 18));
 		await page.getByLabel('Slutt').fill(local(40, 17));
 		await page.getByRole('button', { name: 'Lagre utkast' }).click();
 		await expect(page.getByText('Slutt må være etter start.')).toBeVisible();
-		await expect(page).toHaveURL('/admin/ksuitf/events/new');
+		await expect(page).toHaveURL('/admin/e2e-admin/events/new');
 		await expect(page.getByLabel('Tittel')).toHaveValue('Feil tider');
 		await expect(page.getByLabel('Slutt')).toHaveValue(local(40, 17));
 	});
 
 	test('creates a draft with a description and a cover image', async () => {
-		await open(page, '/admin/ksuitf');
+		await open(page, '/admin/e2e-admin');
 		await page.getByRole('link', { name: 'Nytt møte' }).click();
-		await expect(page).toHaveURL('/admin/ksuitf/events/new');
+		await expect(page).toHaveURL('/admin/e2e-admin/events/new');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nytt møte');
 
 		await page.getByLabel('Tittel').fill('E2E-møte');
@@ -103,7 +154,7 @@ test.describe('organizers', () => {
 		await page.getByLabel('Beskrivelse av bildet').fill('Et blått bilde');
 		await page.getByRole('button', { name: 'Lagre utkast' }).click();
 
-		await expect(page).toHaveURL(/\/admin\/ksuitf\/events\/[0-9a-f-]{36}$/);
+		await expect(page).toHaveURL(/\/admin\/e2e-admin\/events\/[0-9a-f-]{36}$/);
 		editUrl = new URL(page.url()).pathname;
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rediger møte');
 		await expect(page.getByText('Utkast', { exact: true })).toBeVisible();
@@ -121,7 +172,7 @@ test.describe('organizers', () => {
 	});
 
 	test('the draft is listed in admin and hidden from the public', async () => {
-		await open(page, '/admin/ksuitf');
+		await open(page, '/admin/e2e-admin');
 		const row = page
 			.getByRole('listitem')
 			.filter({ hasText: 'E2E-møte' })
@@ -131,9 +182,9 @@ test.describe('organizers', () => {
 		await expect(row.getByText('Utkast', { exact: true })).toBeVisible();
 
 		// Even the organizer, whose session can read drafts, does not see it publicly.
-		await open(page, '/ksuitf');
+		await open(page, '/e2e-admin');
 		await expect(page.getByText('E2E-møte')).toHaveCount(0);
-		expect((await page.goto(`/ksuitf/${slug}`))?.status()).toBe(404);
+		expect((await page.goto(`/e2e-admin/${slug}`))?.status()).toBe(404);
 	});
 
 	test('saves changes on the edit page', async () => {
@@ -152,32 +203,9 @@ test.describe('organizers', () => {
 			void dialog.accept();
 		});
 		await page.getByRole('button', { name: 'Slett møtet' }).click();
-		await expect(page).toHaveURL('/admin/ksuitf');
+		await expect(page).toHaveURL('/admin/e2e-admin');
 		await expect(page.locator(`a[href="${editUrl}"]`)).toHaveCount(0);
 		expect((await page.goto(editUrl))?.status()).toBe(404);
 		expect((await page.request.get(coverSrc)).ok()).toBe(false);
-	});
-
-	test("an organizer of another forum gets 404 for this forum's admin", async ({ browser }) => {
-		const other = await browser.newContext({ storageState: organizerState.testforum });
-		const otherPage = await other.newPage();
-		await open(otherPage, '/me');
-		await expect(otherPage.getByRole('link', { name: 'Administrer Testforum' })).toBeVisible();
-		await expect(otherPage.getByRole('link', { name: 'Administrer KSU IT-Forum' })).toHaveCount(0);
-
-		expect((await otherPage.goto('/admin/testforum'))?.status()).toBe(200);
-		expect((await otherPage.goto('/admin/ksuitf'))?.status()).toBe(404);
-		expect((await otherPage.goto(secretDraftUrl))?.status()).toBe(404);
-
-		// Actions have their own guard: a direct delete of the other forum's draft is refused.
-		const res = await other.request.post(`${secretDraftUrl}?/delete`, {
-			headers: { origin: 'http://localhost:4173' },
-			form: {}
-		});
-		expect(res.status()).toBe(404);
-		await other.close();
-
-		await open(page, secretDraftUrl);
-		await expect(page.getByLabel('Tittel')).toHaveValue('Hemmelig utkast');
 	});
 });

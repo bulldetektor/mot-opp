@@ -1,7 +1,8 @@
 -- Events, admin side (step 5): organizer RLS, column grants, the events_admin_rules
 -- trigger, the cover check and the event-covers bucket.
--- Relies on supabase/seed.sql: arrangor@ksuitf.test (organizer in ksuitf) and
--- arrangor@testforum.test (organizer in testforum).
+-- Relies on supabase/seed.sql: arrangor@ksuitf.test (organizer in ksuitf),
+-- arrangor@testforum.test (organizer in testforum) and arrangor@e2e-admin.test
+-- (organizer in e2e-admin).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(72);
@@ -41,20 +42,21 @@ select results_eq(
     join public.forums f on f.id = m.forum_id
     join auth.users u on u.id = m.profile_id
     where u.email like 'arrangor@%' order by 1$$,
-  $$values ('ksuitf', 'organizer', 'subscribed', 'signup'),
+  $$values ('e2e-admin', 'organizer', 'subscribed', 'signup'),
+           ('ksuitf', 'organizer', 'subscribed', 'signup'),
            ('testforum', 'organizer', 'subscribed', 'signup')$$,
   'seed has one organizer per forum'
 );
 select results_eq(
   $$select p.name from public.profiles p
     join auth.users u on u.id = p.id where u.email like 'arrangor@%' order by u.email$$,
-  array['Arrangør KSU', 'Arrangør Test'],
+  array['Arrangør E2E', 'Arrangør KSU', 'Arrangør Test'],
   'seed organizers get profiles with names'
 );
 select is(
   (select count(*)::int from auth.identities i join auth.users u on u.id = i.user_id
    where u.email like 'arrangor@%' and i.provider = 'email'),
-  2,
+  3,
   'seed organizers have e-mail identities'
 );
 

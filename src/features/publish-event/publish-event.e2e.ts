@@ -21,12 +21,12 @@ test.describe('publishing', () => {
 	let context: BrowserContext;
 	let page: Page;
 	const slug = `e2e-publish-${Date.now()}`;
-	const publicUrl = `/ksuitf/${slug}`;
+	const publicUrl = `/e2e-admin/${slug}`;
 	const icsUrl = `${publicUrl}/calendar.ics`;
 	let editUrl = '';
 
 	test.beforeAll(async ({ browser }) => {
-		context = await browser.newContext({ storageState: organizerState.ksuitf });
+		context = await browser.newContext({ storageState: organizerState.e2eAdmin });
 		page = await context.newPage();
 	});
 
@@ -35,7 +35,7 @@ test.describe('publishing', () => {
 	});
 
 	test('publishes a draft: listed, with cover and description, ics SEQUENCE:0', async () => {
-		await open(page, '/admin/ksuitf/events/new');
+		await open(page, '/admin/e2e-admin/events/new');
 		await page.getByLabel('Tittel').fill('Publiseringsmøte');
 		await page.getByLabel('Adresse', { exact: true }).fill(slug);
 		await page.getByLabel('Start').fill(local(50, 18));
@@ -47,20 +47,23 @@ test.describe('publishing', () => {
 		await page.getByLabel('Velg bilde').setInputFiles(COVER);
 		await page.getByLabel('Beskrivelse av bildet').fill('Et blått bilde');
 		await page.getByRole('button', { name: 'Lagre utkast' }).click();
-		await expect(page).toHaveURL(/\/admin\/ksuitf\/events\/[0-9a-f-]{36}$/);
+		await expect(page).toHaveURL(/\/admin\/e2e-admin\/events\/[0-9a-f-]{36}$/);
 		editUrl = new URL(page.url()).pathname;
 		await expect(page.getByRole('button', { name: 'Gjør om til utkast' })).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Publiser' }).click();
 		await expect(page.getByText(/Publisert\. Møtet vises nå på/)).toBeVisible();
-		await expect(page.getByRole('link', { name: 'forumsiden' })).toHaveAttribute('href', '/ksuitf');
+		await expect(page.getByRole('link', { name: 'forumsiden' })).toHaveAttribute(
+			'href',
+			'/e2e-admin'
+		);
 		await expect(page.getByText('Publisert', { exact: true })).toBeVisible();
 		await expect(page.getByLabel('Adresse', { exact: true })).toHaveAttribute('readonly', '');
 		await expect(page.getByText('Adressen er låst etter publisering.')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Publiser' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Lagre', exact: true })).toBeVisible();
 
-		await open(page, '/ksuitf');
+		await open(page, '/e2e-admin');
 		const upcoming = page.getByRole('region', { name: 'Kommende møter' });
 		await expect(
 			upcoming.getByRole('listitem').filter({ hasText: 'Publiseringsmøte' })
@@ -96,11 +99,11 @@ test.describe('publishing', () => {
 		await expect(page.getByRole('button', { name: 'Publiser' })).toBeVisible();
 
 		// Gone from the list even for the organizer, whose session can read drafts.
-		await open(page, '/ksuitf');
+		await open(page, '/e2e-admin');
 		await expect(page.getByText('Publiseringsmøte')).toHaveCount(0);
 		expect((await page.goto(publicUrl))?.status()).toBe(404);
 		expect((await page.request.get(icsUrl)).status()).toBe(404);
-		const feed = await page.request.get('/ksuitf/calendar.ics');
+		const feed = await page.request.get('/e2e-admin/calendar.ics');
 		expect(await feed.text()).not.toContain(slug);
 		expect(await feed.text()).not.toContain('Publiseringsmøte');
 	});

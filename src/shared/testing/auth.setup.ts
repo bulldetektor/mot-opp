@@ -7,7 +7,8 @@ import { signIn } from './mailpit.ts';
 
 const organizers = [
 	{ email: 'arrangor@ksuitf.test', state: organizerState.ksuitf },
-	{ email: 'arrangor@testforum.test', state: organizerState.testforum }
+	{ email: 'arrangor@testforum.test', state: organizerState.testforum },
+	{ email: 'arrangor@e2e-admin.test', state: organizerState.e2eAdmin }
 ];
 
 for (const { email, state } of organizers) {

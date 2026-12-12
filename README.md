@@ -108,7 +108,7 @@ Local and CI use Cloudflare's always-pass test keys from `.env.example`.
 
 There is no UI for roles. The first organizer of a forum is made with `supabase/snippets/make-organizer.sql`: the person joins the forum first, then you run the snippet in the Supabase SQL editor with their e-mail and the forum slug. If they have not joined, it changes nothing (0 rows returned).
 
-Locally, the seed has organizers `arrangor@ksuitf.test` (ksuitf) and `arrangor@testforum.test` (testforum). `pnpm db:start` now also starts Storage. The e2e `setup` project signs both in once per run and keeps the session in git-ignored `playwright/.auth/`; each address gets one sign-in e-mail per 60 s, so do not start e2e runs back-to-back.
+Locally, the seed has organizers `arrangor@ksuitf.test` (ksuitf), `arrangor@testforum.test` (testforum) and `arrangor@e2e-admin.test` (`e2e-admin`, «E2E-forum»). The admin e2e tests create and publish meetings only in `e2e-admin`, so the exact lists the other e2e tests check on ksuitf stay intact. `pnpm db:start` now also starts Storage. The e2e `setup` project signs all three in once per run and keeps the session in git-ignored `playwright/.auth/`; each address gets one sign-in e-mail per 60 s, so do not start e2e runs back-to-back.
 
 ### Production admin checklist
 
