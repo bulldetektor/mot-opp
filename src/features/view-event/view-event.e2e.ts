@@ -10,6 +10,9 @@ test('meeting page shows time, place and description', async ({ page }) => {
 	await expect(page.getByText(/\d{2}:\d{2}–\d{2}:\d{2}/)).toBeVisible();
 	await expect(page.getByText('Kristiansund bibliotek')).toBeVisible();
 	await expect(page.getByText('Kaibakken 1', { exact: true })).toBeVisible();
+	await expect(page.getByText('6509 Kristiansund', { exact: true })).toBeVisible();
+	await expect(page.getByRole('term').filter({ hasText: 'Slik finner du fram' })).toBeVisible();
+	await expect(page.getByText('Inngang fra Kaibakken.')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Vis kart' })).toHaveAttribute(
 		'href',
 		'https://www.openstreetmap.org/?mlat=63.11&mlon=7.73'
@@ -29,7 +32,9 @@ test('meeting can be added to a calendar', async ({ page, request }) => {
 	expect(res.status()).toBe(200);
 	expect(res.headers()['content-type']).toContain('text/calendar');
 	expect(res.headers()['content-disposition']).toContain('julemote.ics');
-	expect(await res.text()).toContain('SUMMARY:Julemøte med lynforedrag');
+	const ics = (await res.text()).replace(/\r\n /g, '');
+	expect(ics).toContain('SUMMARY:Julemøte med lynforedrag');
+	expect(ics).toContain('LOCATION:Kristiansund bibliotek\\, Kaibakken 1\\, 6509 Kristiansund');
 });
 
 test('the same meeting slug works in another forum', async ({ page }) => {

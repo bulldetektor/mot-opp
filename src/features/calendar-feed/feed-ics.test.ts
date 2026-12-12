@@ -9,7 +9,10 @@ const rows: FeedRow[] = [
 		starts_at: '2026-12-13T17:00:00Z',
 		ends_at: '2026-12-13T19:30:00Z',
 		venue_name: 'Biblioteket',
-		venue_address: '',
+		venue_address: 'Kaibakken 1',
+		venue_postal_code: '6509',
+		venue_city: 'Kristiansund',
+		directions: 'Inngang fra Kaibakken.',
 		description_json: { type: 'doc', content: [] },
 		status: 'published',
 		sequence: 0,
@@ -23,6 +26,9 @@ const rows: FeedRow[] = [
 		ends_at: '2026-12-20T19:00:00Z',
 		venue_name: '',
 		venue_address: '',
+		venue_postal_code: '',
+		venue_city: '',
+		directions: '',
 		description_json: { type: 'doc', content: [] },
 		status: 'cancelled',
 		sequence: 2,
@@ -46,5 +52,12 @@ describe('feedIcs', () => {
 		const ics = feedIcs('KSU IT-Forum', 'ksuitf', rows, 'https://motopp.no', new Date());
 		expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
 		expect(ics).toContain('\r\nSTATUS:CANCELLED\r\n');
+	});
+
+	it('builds the location and directions like the single-meeting download', () => {
+		const ics = unfold(feedIcs('KSU IT-Forum', 'ksuitf', rows, 'https://motopp.no', new Date()));
+		expect(ics).toContain('\r\nLOCATION:Biblioteket\\, Kaibakken 1\\, 6509 Kristiansund\r\n');
+		expect(ics).toContain('Slik finner du fram: Inngang fra Kaibakken.');
+		expect(ics.match(/Slik finner du fram/g)).toHaveLength(1);
 	});
 });

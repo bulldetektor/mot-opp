@@ -17,7 +17,7 @@ export async function loadEvent(
 	const { data, error } = await db
 		.from('events')
 		.select(
-			'id, slug, title, starts_at, ends_at, venue_name, venue_address, map_url, description_json, status, is_historical, manual_attendee_count, cover_image_path, cover_image_alt, sequence, updated_at, forums!inner(slug, name)'
+			'id, slug, title, starts_at, ends_at, venue_name, venue_address, venue_postal_code, venue_city, directions, map_url, description_json, status, is_historical, manual_attendee_count, cover_image_path, cover_image_alt, sequence, updated_at, forums!inner(slug, name)'
 		)
 		.eq('slug', eventSlug)
 		.eq('forums.slug', forumSlug)
@@ -38,6 +38,9 @@ export async function loadEvent(
 		endsAt: data.ends_at,
 		venueName: data.venue_name,
 		venueAddress: data.venue_address,
+		venuePostalCode: data.venue_postal_code,
+		venueCity: data.venue_city,
+		directions: data.directions,
 		mapUrl: data.map_url,
 		cancelled: data.status === 'cancelled',
 		// RSVP fallback arrives in step 6.

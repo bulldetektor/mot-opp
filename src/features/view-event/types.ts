@@ -6,6 +6,10 @@ export type EventDetails = {
 	endsAt: string;
 	venueName: string;
 	venueAddress: string;
+	venuePostalCode: string;
+	venueCity: string;
+	/** Plain multi-line text; render as text, never as HTML. */
+	directions: string;
 	mapUrl: string | null;
 	cancelled: boolean;
 	attendeeCount: number | null;
