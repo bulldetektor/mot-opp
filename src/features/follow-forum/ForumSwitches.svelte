@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import type { ForumFollowing } from './types';
 
 	let { forums }: { forums: ForumFollowing[] } = $props();
@@ -15,7 +16,17 @@
 				class="flex items-center justify-between gap-4"
 			>
 				<input type="hidden" name="slug" value={forum.slug} />
-				<span id="forum-{forum.slug}">{forum.name}</span>
+				<span class="flex flex-wrap items-baseline gap-x-3">
+					<span id="forum-{forum.slug}">{forum.name}</span>
+					{#if forum.canAdmin}
+						<a
+							href={resolve('/admin/[forum]', { forum: forum.slug })}
+							class="text-sm font-semibold text-accent underline"
+						>
+							Administrer<span class="sr-only"> {forum.name}</span>
+						</a>
+					{/if}
+				</span>
 				<!-- Looks like an on/off switch: the knob slides right and the track fills when
 				     following. The state text sits next to it, so the button reads as a setting,
 				     not as an action label. -->

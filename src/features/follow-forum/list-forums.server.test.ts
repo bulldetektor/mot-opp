@@ -22,11 +22,11 @@ describe('listForumsWithFollowing', () => {
 	it('marks only subscribed memberships as following', async () => {
 		const { db, eq } = dbWith(
 			{ data: forums, error: null },
-			{ data: [{ forum_id: 'f1', status: 'subscribed' }], error: null }
+			{ data: [{ forum_id: 'f1', status: 'subscribed', role: 'member' }], error: null }
 		);
 		await expect(listForumsWithFollowing(db, 'u1')).resolves.toEqual([
-			{ slug: 'ksuitf', name: 'KSU IT-Forum', following: true },
-			{ slug: 'testforum', name: 'Testforum', following: false }
+			{ slug: 'ksuitf', name: 'KSU IT-Forum', following: true, canAdmin: false },
+			{ slug: 'testforum', name: 'Testforum', following: false, canAdmin: false }
 		]);
 		expect(eq).toHaveBeenCalledWith('profile_id', 'u1');
 	});
@@ -34,10 +34,26 @@ describe('listForumsWithFollowing', () => {
 	it('treats an unsubscribed membership as not following', async () => {
 		const { db } = dbWith(
 			{ data: forums, error: null },
-			{ data: [{ forum_id: 'f1', status: 'unsubscribed' }], error: null }
+			{ data: [{ forum_id: 'f1', status: 'unsubscribed', role: 'member' }], error: null }
 		);
 		const result = await listForumsWithFollowing(db, 'u1');
 		expect(result.map((f) => f.following)).toEqual([false, false]);
+	});
+
+	it('lets organizers and owners administer, whatever their e-mail status', async () => {
+		const { db } = dbWith(
+			{ data: forums, error: null },
+			{
+				data: [
+					{ forum_id: 'f1', status: 'unsubscribed', role: 'organizer' },
+					{ forum_id: 'f2', status: 'subscribed', role: 'owner' }
+				],
+				error: null
+			}
+		);
+		const result = await listForumsWithFollowing(db, 'u1');
+		expect(result.map((f) => f.canAdmin)).toEqual([true, true]);
+		expect(result.map((f) => f.following)).toEqual([false, true]);
 	});
 
 	it('throws when a query fails', async () => {
