@@ -58,6 +58,10 @@ function writeOf(queries: QueryCall[], name: 'insert' | 'update' | 'delete') {
 	return { call, values: argsOf(call, name)?.[0] as Record<string, unknown> | undefined };
 }
 
+/** Addresses are read freely; every write gets `result`. */
+const writes = (result: Result) => (call: QueryCall) =>
+	uses(call, 'insert') || uses(call, 'update') ? result : { data: [], error: null };
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('createEvent', () => {
@@ -98,21 +102,47 @@ describe('createEvent', () => {
 		expect(result.ok).toBe(true);
 	});
 
-	it('maps a taken slug to the slug error and removes the uploaded cover again', async () => {
-		const { db, storage } = fakeDb({ query: () => uniqueViolation });
+	it('maps a taken address to the form error and removes the uploaded cover again', async () => {
+		const { db, storage } = fakeDb({ query: writes(uniqueViolation) });
 		const result = await createEvent(db, forumId, { ...input, coverAlt: 'Salen' }, cover);
 		expect(result).toEqual({
 			ok: false,
-			errors: { form: 'Adressen er allerede i bruk i dette forumet.' }
+			errors: { form: 'Nettadressen er allerede i bruk i dette forumet.' }
 		});
 		const uploaded = storage[0].args[0] as string;
 		expect(storage[1]).toMatchObject({ method: 'remove', args: [[uploaded]] });
 	});
 
+	it('retries once with a fresh address when the first insert hits a unique violation', async () => {
+		let inserts = 0;
+		const { db, queries } = fakeDb({
+			query: (call) => {
+				if (uses(call, 'select')) return { data: [], error: null };
+				return ++inserts === 1 ? uniqueViolation : { data: null, error: null };
+			}
+		});
+		const result = await createEvent(db, forumId, input, null);
+		expect(result.ok).toBe(true);
+		expect(queries.filter((q) => uses(q, 'insert'))).toHaveLength(2);
+		expect(queries.filter((q) => uses(q, 'select'))).toHaveLength(2);
+	});
+
+	it('returns the mapped error when the retry also hits a unique violation', async () => {
+		const { db, queries } = fakeDb({
+			query: (call) => (uses(call, 'select') ? { data: [], error: null } : uniqueViolation)
+		});
+		const result = await createEvent(db, forumId, input, null);
+		expect(result).toEqual({
+			ok: false,
+			errors: { form: 'Nettadressen er allerede i bruk i dette forumet.' }
+		});
+		expect(queries.filter((q) => uses(q, 'insert'))).toHaveLength(2);
+	});
+
 	it('throws on an unexpected database error, after removing the uploaded cover', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const { db, storage } = fakeDb({
-			query: () => ({ data: null, error: { code: '42501', message: 'permission denied' } })
+			query: writes({ data: null, error: { code: '42501', message: 'permission denied' } })
 		});
 		await expect(createEvent(db, forumId, { ...input, coverAlt: 'Salen' }, cover)).rejects.toThrow(
 			'Could not save meeting'
@@ -124,7 +154,7 @@ describe('createEvent', () => {
 describe('updateEvent', () => {
 	const updated: Result = { data: [{ id: eventId }], error: null };
 
-	it('updates the fields and never sends a slug', async () => {
+	it('updates the fields and sends no slug when the title is unchanged', async () => {
 		const { db, queries } = fakeDb({ query: () => updated });
 		const result = await updateEvent(db, forumId, current, { ...input, attendeeCount: 12 }, null);
 		expect(result).toEqual({ ok: true });
@@ -144,6 +174,48 @@ describe('updateEvent', () => {
 		});
 		expect(call?.ops).toContainEqual({ name: 'eq', args: ['id', eventId] });
 		expect(call?.ops).toContainEqual({ name: 'eq', args: ['forum_id', forumId] });
+	});
+
+	it('sends a new address when a draft is retitled', async () => {
+		const { db, queries } = fakeDb({
+			query: (call) => (uses(call, 'update') ? updated : { data: [], error: null })
+		});
+		await updateEvent(db, forumId, current, { ...input, title: 'Nyttårsmøte' }, null);
+		const { values } = writeOf(queries, 'update');
+		expect(values).toMatchObject({ title: 'Nyttårsmøte', slug: 'nyttarsmote' });
+		const select = queries.find((q) => uses(q, 'select') && !uses(q, 'update'));
+		expect(select?.ops).toContainEqual({ name: 'neq', args: ['id', eventId] });
+	});
+
+	it('does not send an address when a published meeting is retitled', async () => {
+		const { db, queries } = fakeDb({ query: () => updated });
+		const published = {
+			...current,
+			status: 'published' as const,
+			publishedAt: '2026-12-01T10:00:00Z'
+		};
+		await updateEvent(db, forumId, published, { ...input, title: 'Nyttårsmøte' }, null);
+		expect(writeOf(queries, 'update').values).not.toHaveProperty('slug');
+		expect(queries.some((q) => uses(q, 'select') && !uses(q, 'update'))).toBe(false);
+	});
+
+	it('retries a retitled draft once on a unique violation', async () => {
+		let updates = 0;
+		const { db, queries } = fakeDb({
+			query: (call) => {
+				if (!uses(call, 'update')) return { data: [], error: null };
+				return ++updates === 1 ? uniqueViolation : updated;
+			}
+		});
+		const result = await updateEvent(
+			db,
+			forumId,
+			current,
+			{ ...input, title: 'Nyttårsmøte' },
+			null
+		);
+		expect(result).toEqual({ ok: true });
+		expect(queries.filter((q) => uses(q, 'update'))).toHaveLength(2);
 	});
 
 	it('never sends fields organizers must not write', async () => {
@@ -181,7 +253,7 @@ describe('updateEvent', () => {
 		const result = await updateEvent(db, forumId, withCover, { ...input, coverAlt: 'Ny' }, cover);
 		expect(result).toEqual({
 			ok: false,
-			errors: { form: 'Adressen er allerede i bruk i dette forumet.' }
+			errors: { form: 'Nettadressen er allerede i bruk i dette forumet.' }
 		});
 		const newPath = storage[0].args[0] as string;
 		expect(storage.slice(1)).toEqual([
@@ -225,7 +297,7 @@ describe('updateEvent', () => {
 		const result = await updateEvent(db, forumId, current, input, null);
 		expect(result).toEqual({
 			ok: false,
-			errors: { form: 'Adressen kan ikke endres etter at møtet er publisert.' }
+			errors: { form: 'Nettadressen kan ikke endres etter at møtet er publisert.' }
 		});
 	});
 

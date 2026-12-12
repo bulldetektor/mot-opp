@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { eventColumns } from '#shared/event-form/event-columns.ts';
 import type { CoverUpload, EventInput } from '#shared/event-form/types.ts';
-import { argsOf, fakeDb, uses } from '#shared/testing/fake-db.ts';
+import { argsOf, fakeDb, uses, type QueryCall, type Result } from '#shared/testing/fake-db.ts';
 import { createHistoricalEvent } from './record.server';
 
 const forumId = '11111111-1111-4111-8111-111111111111';
@@ -28,6 +28,10 @@ const cover: CoverUpload = {
 	contentType: 'image/webp'
 };
 
+/** Addresses are read freely; every write gets `result`. */
+const writes = (result: Result) => (call: QueryCall) =>
+	uses(call, 'insert') ? result : { data: [], error: null };
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('createHistoricalEvent', () => {
@@ -48,23 +52,38 @@ describe('createHistoricalEvent', () => {
 		expect(result).toEqual({ ok: true, id: values.id });
 	});
 
-	it('maps a taken slug to the slug error and removes the uploaded cover', async () => {
+	it('maps a taken address to the form error and removes the uploaded cover', async () => {
 		const { db, storage } = fakeDb({
-			query: () => ({ data: null, error: { code: '23505', message: 'duplicate key' } })
+			query: writes({ data: null, error: { code: '23505', message: 'duplicate key' } })
 		});
 		const result = await createHistoricalEvent(db, forumId, { ...input, coverAlt: 'Salen' }, cover);
 		expect(result).toEqual({
 			ok: false,
-			errors: { form: 'Adressen er allerede i bruk i dette forumet.' }
+			errors: { form: 'Nettadressen er allerede i bruk i dette forumet.' }
 		});
 		const uploaded = storage[0].args[0] as string;
 		expect(storage[1]).toMatchObject({ method: 'remove', args: [[uploaded]] });
 	});
 
+	it('retries once with a fresh address on a unique violation', async () => {
+		let inserts = 0;
+		const { db, queries } = fakeDb({
+			query: (call) => {
+				if (uses(call, 'select')) return { data: [], error: null };
+				return ++inserts === 1
+					? { data: null, error: { code: '23505', message: 'duplicate key' } }
+					: { data: null, error: null };
+			}
+		});
+		const result = await createHistoricalEvent(db, forumId, input, null);
+		expect(result.ok).toBe(true);
+		expect(queries.filter((q) => uses(q, 'insert'))).toHaveLength(2);
+	});
+
 	it('throws on an unexpected database error', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const { db } = fakeDb({
-			query: () => ({ data: null, error: { code: '42501', message: 'permission denied' } })
+			query: writes({ data: null, error: { code: '42501', message: 'permission denied' } })
 		});
 		await expect(createHistoricalEvent(db, forumId, input, null)).rejects.toThrow(
 			'Could not record meeting'
