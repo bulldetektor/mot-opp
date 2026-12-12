@@ -3,10 +3,9 @@
  * always a valid `doc` the editor can load back: only whitelisted nodes, marks
  * and attributes survive, and the content model is respected.
  */
-import { MAX_RICH_TEXT_DEPTH, type RichTextMark, type RichTextNode } from './render';
+import { MAX_RICH_TEXT_DEPTH, SAFE_LINK, type RichTextMark, type RichTextNode } from './render';
 
 const MAX_RAW_LENGTH = 100_000;
-const SAFE_LINK = /^(https?:|mailto:)/i;
 
 type Raw = { type?: unknown; attrs?: unknown; content?: unknown; text?: unknown; marks?: unknown };
 

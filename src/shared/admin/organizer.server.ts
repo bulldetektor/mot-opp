@@ -3,7 +3,8 @@ import type { Db } from '#shared/supabase/client.ts';
 
 export type OrganizerForum = { id: string; slug: string; name: string };
 
-const ADMIN_ROLES = new Set(['organizer', 'owner']);
+/** Membership roles that may use the admin area of a forum. */
+export const ADMIN_ROLES: ReadonlySet<string> = new Set(['organizer', 'owner']);
 
 const loadError = (cause: { code: string; message: string }) =>
 	new Error(`Could not load forum: ${cause.code} ${cause.message}`, { cause });

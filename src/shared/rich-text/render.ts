@@ -15,7 +15,8 @@ export type RichTextNode = {
 /** Maximum nesting depth (the doc is level 0); deeper nodes are ignored. Shared with the sanitiser. */
 export const MAX_RICH_TEXT_DEPTH = 20;
 
-const SAFE_LINK = /^(https?:|mailto:)/i;
+/** Link targets the renderer, the sanitiser and the editor accept. */
+export const SAFE_LINK = /^(https?:|mailto:)/i;
 const SAFE_IMAGE = /^https?:/i;
 
 function escapeHtml(value: string): string {

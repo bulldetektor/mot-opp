@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Editor } from '@tiptap/core';
 	import { onMount, untrack } from 'svelte';
+	import { SAFE_LINK } from '#shared/rich-text/render.ts';
 
 	// Tiptap editor for a meeting description. Configured to produce exactly what the
 	// server sanitiser keeps (shared/rich-text/sanitize.ts): paragraphs, headings 2–3,
@@ -14,8 +15,6 @@
 		labelledby,
 		describedby
 	}: { name: string; value: string; labelledby?: string; describedby?: string } = $props();
-
-	const SAFE_LINK = /^(https?:|mailto:)/i;
 
 	let element: HTMLDivElement;
 	let editor = $state.raw<Editor | null>(null);

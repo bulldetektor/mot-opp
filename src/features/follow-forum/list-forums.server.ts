@@ -1,7 +1,6 @@
+import { ADMIN_ROLES } from '#shared/admin/organizer.server.ts';
 import type { Db } from '#shared/supabase/client.ts';
 import type { ForumFollowing } from './types';
-
-const ADMIN_ROLES = new Set(['organizer', 'owner']);
 
 const loadError = (error: { code: string; message: string }) =>
 	new Error(`Could not load forums: ${error.code} ${error.message}`, { cause: error });
