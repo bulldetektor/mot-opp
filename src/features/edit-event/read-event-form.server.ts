@@ -1,12 +1,12 @@
 import { checkCoverFile } from '#shared/event-form/cover-file.ts';
 import { parseEventForm } from '#shared/event-form/parse-event-form.ts';
 import type {
+	CoverUpload,
 	EventFormErrors,
 	EventFormMode,
 	EventFormValues,
 	EventInput
 } from '#shared/event-form/types.ts';
-import type { CoverUpload } from './types';
 
 const VALUE_KEYS: (keyof EventFormValues)[] = [
 	'title',

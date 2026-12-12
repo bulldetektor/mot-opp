@@ -46,3 +46,6 @@ export type EventFormValues = {
 	remove_cover: string;
 	attendee_count: string;
 };
+
+/** A cover image that passed checkCoverFile, ready to store. */
+export type CoverUpload = { file: File; ext: string; contentType: string };

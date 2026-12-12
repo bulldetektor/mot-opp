@@ -20,6 +20,3 @@ export type AdminEvent = {
 	coverPath: string | null;
 	coverAlt: string;
 };
-
-/** A cover image that passed checkCoverFile, ready to store. */
-export type CoverUpload = { file: File; ext: string; contentType: string };

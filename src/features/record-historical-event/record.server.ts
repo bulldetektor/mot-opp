@@ -1,11 +1,8 @@
 import { eventDbError } from '#shared/event-form/db-errors.ts';
+import { eventColumns } from '#shared/event-form/event-columns.ts';
 import { removeCover, storeCover } from '#shared/event-form/store-cover.server.ts';
-import type { EventFormErrors, EventInput } from '#shared/event-form/types.ts';
-import type { Json } from '#shared/supabase/database.types.ts';
+import type { CoverUpload, EventFormErrors, EventInput } from '#shared/event-form/types.ts';
 import type { Db } from '#shared/supabase/client.ts';
-
-/** A cover image that passed the shared cover check, ready to store. */
-export type CoverUpload = { file: File; ext: string; contentType: string };
 
 /**
  * Registers a meeting that has already taken place: published at once, flagged
@@ -27,16 +24,9 @@ export async function createHistoricalEvent(
 		id,
 		forum_id: forumId,
 		slug: input.slug,
-		title: input.title,
-		starts_at: input.startsAt,
-		ends_at: input.endsAt,
-		venue_name: input.venueName,
-		venue_address: input.venueAddress,
-		map_url: input.mapUrl,
-		description_json: input.description as NonNullable<Json>,
+		...eventColumns(input),
 		status: 'published',
 		is_historical: true,
-		manual_attendee_count: input.attendeeCount,
 		cover_image_path: coverPath,
 		cover_image_alt: coverPath ? input.coverAlt : null
 	});

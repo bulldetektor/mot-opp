@@ -1,25 +1,12 @@
 import { eventDbError } from '#shared/event-form/db-errors.ts';
+import { eventColumns } from '#shared/event-form/event-columns.ts';
 import { removeCover, storeCover } from '#shared/event-form/store-cover.server.ts';
-import type { EventFormErrors, EventInput } from '#shared/event-form/types.ts';
-import type { Json, TablesUpdate } from '#shared/supabase/database.types.ts';
+import type { CoverUpload, EventFormErrors, EventInput } from '#shared/event-form/types.ts';
+import type { TablesUpdate } from '#shared/supabase/database.types.ts';
 import type { Db } from '#shared/supabase/client.ts';
-import type { AdminEvent, CoverUpload } from './types';
+import type { AdminEvent } from './types';
 
 type DbError = { code?: string; message?: string };
-
-/** The columns both create and update write. Never id, forum_id, status, published_at, is_historical. */
-function fields(input: EventInput) {
-	return {
-		title: input.title,
-		starts_at: input.startsAt,
-		ends_at: input.endsAt,
-		venue_name: input.venueName,
-		venue_address: input.venueAddress,
-		map_url: input.mapUrl,
-		description_json: input.description as NonNullable<Json>,
-		manual_attendee_count: input.attendeeCount
-	};
-}
 
 /** A known refusal as form errors; anything else is a server error. */
 function refused(error: DbError): { ok: false; errors: EventFormErrors } {
@@ -48,7 +35,7 @@ export async function createEvent(
 		id,
 		forum_id: forumId,
 		slug: input.slug,
-		...fields(input),
+		...eventColumns(input),
 		status: 'draft',
 		cover_image_path: coverPath,
 		cover_image_alt: coverPath ? input.coverAlt : null
@@ -76,7 +63,7 @@ export async function updateEvent(
 		? await storeCover(db, forumId, current.id, cover.file, cover.ext, cover.contentType)
 		: null;
 
-	const patch: TablesUpdate<'events'> = fields(input);
+	const patch: TablesUpdate<'events'> = eventColumns(input);
 	if (input.slug !== current.slug) patch.slug = input.slug;
 	if (newPath) {
 		patch.cover_image_path = newPath;

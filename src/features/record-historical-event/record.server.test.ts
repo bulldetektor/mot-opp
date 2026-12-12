@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { EventInput } from '#shared/event-form/types.ts';
+import { eventColumns } from '#shared/event-form/event-columns.ts';
+import type { CoverUpload, EventInput } from '#shared/event-form/types.ts';
 import { argsOf, fakeDb, uses } from '#shared/testing/fake-db.ts';
-import { createHistoricalEvent, type CoverUpload } from './record.server';
+import { createHistoricalEvent } from './record.server';
 
 const forumId = '11111111-1111-4111-8111-111111111111';
 
@@ -34,6 +35,7 @@ describe('createHistoricalEvent', () => {
 		const call = queries.find((q) => q.table === 'events' && uses(q, 'insert'));
 		const values = argsOf(call, 'insert')?.[0] as Record<string, unknown>;
 		expect(values).toMatchObject({
+			...eventColumns(input),
 			forum_id: forumId,
 			slug: 'arsmotet-2024',
 			status: 'published',

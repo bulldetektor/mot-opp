@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { EventInput } from '#shared/event-form/types.ts';
+import type { CoverUpload, EventInput } from '#shared/event-form/types.ts';
 import { argsOf, fakeDb, uses, type QueryCall, type Result } from '#shared/testing/fake-db.ts';
 import { deleteEvent } from './delete-event.server';
 import { createEvent, updateEvent } from './save-event.server';
-import type { AdminEvent, CoverUpload } from './types';
+import type { AdminEvent } from './types';
 
 const forumId = '11111111-1111-4111-8111-111111111111';
 const eventId = '22222222-2222-4222-8222-222222222222';
