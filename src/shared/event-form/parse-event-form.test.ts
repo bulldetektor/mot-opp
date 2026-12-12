@@ -131,6 +131,20 @@ describe('parseEventForm (event)', () => {
 		);
 	});
 
+	it('lowercases the map link scheme (phones capitalise it)', () => {
+		for (const [raw, stored] of [
+			['HTTPS://x.no/a', 'https://x.no/a'],
+			['Http://x.no/B', 'http://x.no/B']
+		]) {
+			const result = parseEventForm(form({ map_url: raw }), {
+				mode: 'event',
+				now: NOW,
+				hasCover: false
+			});
+			expect(result.ok && result.input.mapUrl).toBe(stored);
+		}
+	});
+
 	it('requires alt text for a new cover', () => {
 		expect(errorsOf({ cover: image() }).coverAlt).toBe('Beskriv bildet kort.');
 	});
@@ -176,6 +190,19 @@ describe('parseEventForm (event)', () => {
 			hasCover: false
 		});
 		expect(ok.ok && ok.input.attendeeCount).toBe(42);
+	});
+
+	it('caps attendee count at 100000', () => {
+		const past = { starts_at: '2026-02-01T18:00', ends_at: '2026-02-01T20:00' };
+		for (const big of ['100001', '2147483648', '99999999999999999999']) {
+			expect(errorsOf({ ...past, attendee_count: big }).attendeeCount).toBe('Tallet er for stort.');
+		}
+		const max = parseEventForm(form({ ...past, attendee_count: '100000' }), {
+			mode: 'event',
+			now: NOW,
+			hasCover: false
+		});
+		expect(max.ok && max.input.attendeeCount).toBe(100000);
 	});
 
 	it('rejects attendee count before the meeting has started', () => {

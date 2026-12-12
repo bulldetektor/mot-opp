@@ -5,6 +5,8 @@ import type { EventFormErrors, EventFormMode, EventFormValues, EventInput } from
 /** Mirrors the database constraint events_slug_check. */
 const RESERVED_SLUGS = new Set(['admin', 'join', 'calendar']);
 const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Highest attendee count we store; also keeps the value inside the int column. */
+const MAX_ATTENDEE_COUNT = 100000;
 
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
@@ -64,9 +66,10 @@ export function parseEventForm(
 		errors.startsAt = 'Et tidligere møte må ha startet.';
 
 	let mapUrl: string | null = null;
-	const mapRaw = values.map_url.trim();
+	// Phones often capitalise the first letter ("Https://"); the database check is case-sensitive.
+	const mapRaw = values.map_url.trim().replace(/^https?:/i, (scheme) => scheme.toLowerCase());
 	if (mapRaw) {
-		if (/^https?:\/\//i.test(mapRaw) && URL.canParse(mapRaw)) mapUrl = mapRaw;
+		if (/^https?:\/\//.test(mapRaw) && URL.canParse(mapRaw)) mapUrl = mapRaw;
 		else errors.mapUrl = 'Kartlenken må starte med http:// eller https://.';
 	}
 
@@ -83,8 +86,8 @@ export function parseEventForm(
 	let attendeeCount: number | null = null;
 	const countRaw = values.attendee_count.trim();
 	if (countRaw) {
-		if (!/^\d+$/.test(countRaw) || !Number.isSafeInteger(Number(countRaw)))
-			errors.attendeeCount = 'Skriv et helt tall (0 eller mer).';
+		if (!/^\d+$/.test(countRaw)) errors.attendeeCount = 'Skriv et helt tall (0 eller mer).';
+		else if (Number(countRaw) > MAX_ATTENDEE_COUNT) errors.attendeeCount = 'Tallet er for stort.';
 		else if (opts.mode === 'event' && startsAt && opts.now < new Date(startsAt))
 			errors.attendeeCount = 'Oppmøte kan registreres når møtet har startet.';
 		else attendeeCount = Number(countRaw);

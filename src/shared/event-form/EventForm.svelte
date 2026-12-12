@@ -212,6 +212,7 @@
 				name="attendee_count"
 				type="number"
 				min="0"
+				max="100000"
 				step="1"
 				inputmode="numeric"
 				required={mode === 'past'}
