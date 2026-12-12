@@ -131,6 +131,18 @@ describe('parseEventForm (event)', () => {
 		}
 	});
 
+	it('limits the duration to 7 days without throwing', () => {
+		for (const big of ['10081', '99999999999999999999']) {
+			expect(errorsOf({ duration: big }).duration).toBe('Velg varighet.');
+		}
+		const max = parseEventForm(form({ duration: '10080' }), {
+			mode: 'event',
+			now: NOW,
+			hasCover: false
+		});
+		expect(max.ok).toBe(true);
+	});
+
 	it('accepts an odd duration so stored meetings round-trip', () => {
 		const result = parseEventForm(form({ start_time: '18:10', duration: '200' }), {
 			mode: 'event',

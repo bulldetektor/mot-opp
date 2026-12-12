@@ -6,6 +6,8 @@ import type { EventFormErrors, EventFormMode, EventFormValues, EventInput } from
 const MAX_ATTENDEE_COUNT = 100000;
 const MAX_DIRECTIONS_LENGTH = 1000;
 const MINUTE_MS = 60 * 1000;
+/** Longest meeting we accept: 7 days. Keeps the end instant a valid date. */
+const MAX_DURATION_MINUTES = 7 * 24 * 60;
 
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
@@ -53,7 +55,8 @@ export function parseEventForm(
 
 	const durationRaw = values.duration.trim();
 	const durationMinutes = /^\d+$/.test(durationRaw) ? Number(durationRaw) : 0;
-	if (durationMinutes <= 0) errors.duration = 'Velg varighet.';
+	if (durationMinutes <= 0 || durationMinutes > MAX_DURATION_MINUTES)
+		errors.duration = 'Velg varighet.';
 	else if (startsAt)
 		endsAt = new Date(new Date(startsAt).getTime() + durationMinutes * MINUTE_MS).toISOString();
 
