@@ -102,6 +102,19 @@ After the first deploy, check `/log-in` and the join form on motopp.no by hand w
 
 Local and CI use Cloudflare's always-pass test keys from `.env.example`.
 
+## Admin
+
+`/admin/[forum]` is where organizers manage a forum's meetings: create and edit (rich text with Tiptap, cover image), publish and unpublish, delete, and register past meetings (`/admin/[forum]/events/new?past`) with «Faktisk oppmøte». Only people with role `organizer` or `owner` in `forum_memberships` get in; everyone else, and every inactive forum, gets 404. `/me` shows «Administrer» for the forums where the user is organizer or owner. Cover images live in the Storage bucket `event-covers`, created by the migration `20261211235450_admin_events.sql`.
+
+There is no UI for roles. The first organizer of a forum is made with `supabase/snippets/make-organizer.sql`: the person joins the forum first, then you run the snippet in the Supabase SQL editor with their e-mail and the forum slug. If they have not joined, it changes nothing (0 rows returned).
+
+Locally, the seed has organizers `arrangor@ksuitf.test` (ksuitf) and `arrangor@testforum.test` (testforum). `pnpm db:start` now also starts Storage. The e2e `setup` project signs both in once per run and keeps the session in git-ignored `playwright/.auth/`; each address gets one sign-in e-mail per 60 s, so do not start e2e runs back-to-back.
+
+### Production admin checklist
+
+- Run the migration: CI does it on push to `main` (`supabase db push`), and it creates the `event-covers` bucket. Check that the bucket exists in the dashboard (Storage).
+- Make the first organizer: have them join the forum, then run `supabase/snippets/make-organizer.sql` in the SQL editor.
+
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`) runs lint, pgTAP, type check, unit and e2e tests (against a local Supabase stack) on every pull request and push. Pushes to `main` apply new migrations to the hosted database (`supabase db push`) and then deploy to Cloudflare Workers; pull requests from this repository get a preview version.
