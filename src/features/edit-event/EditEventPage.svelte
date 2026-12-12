@@ -71,7 +71,7 @@
 
 	<!-- Remount after a save, so the form shows exactly what was stored. -->
 	{#key event}
-		<EventForm {mode} {values} {errors} slugLocked={event?.publishedAt != null} {coverUrl}>
+		<EventForm {mode} {values} {errors} {coverUrl}>
 			{#if event}
 				<button type="submit" formaction="?/save" class={primary}>
 					{event.status === 'draft' ? 'Lagre utkast' : 'Lagre'}

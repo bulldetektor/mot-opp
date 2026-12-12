@@ -4,11 +4,13 @@ export type EventFormMode = 'event' | 'past';
 
 export type EventInput = {
 	title: string;
-	slug: string;
 	startsAt: string;
 	endsAt: string;
 	venueName: string;
 	venueAddress: string;
+	venuePostalCode: string;
+	venueCity: string;
+	directions: string;
 	mapUrl: string | null;
 	description: RichTextNode;
 	coverAlt: string;
@@ -19,9 +21,11 @@ export type EventInput = {
 export type EventFormErrors = Partial<
 	Record<
 		| 'title'
-		| 'slug'
-		| 'startsAt'
-		| 'endsAt'
+		| 'date'
+		| 'startTime'
+		| 'duration'
+		| 'venuePostalCode'
+		| 'directions'
 		| 'mapUrl'
 		| 'description'
 		| 'cover'
@@ -35,11 +39,14 @@ export type EventFormErrors = Partial<
 /** The raw string fields, for re-rendering the form after a failed submit. */
 export type EventFormValues = {
 	title: string;
-	slug: string;
-	starts_at: string;
-	ends_at: string;
+	date: string;
+	start_time: string;
+	duration: string;
 	venue_name: string;
 	venue_address: string;
+	venue_postal_code: string;
+	venue_city: string;
+	directions: string;
 	map_url: string;
 	description: string;
 	cover_alt: string;

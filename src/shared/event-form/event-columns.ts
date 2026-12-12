@@ -12,6 +12,9 @@ export function eventColumns(input: EventInput) {
 		ends_at: input.endsAt,
 		venue_name: input.venueName,
 		venue_address: input.venueAddress,
+		venue_postal_code: input.venuePostalCode,
+		venue_city: input.venueCity,
+		directions: input.directions,
 		map_url: input.mapUrl,
 		description_json: input.description as NonNullable<Json>,
 		manual_attendee_count: input.attendeeCount

@@ -6,11 +6,14 @@ const NOW = new Date('2026-03-01T12:00:00Z');
 function form(fields: Record<string, string | File> = {}): FormData {
 	const base: Record<string, string | File> = {
 		title: 'Sikkerhet i skyen',
-		slug: 'sikkerhet-i-skyen',
-		starts_at: '2026-04-15T18:00',
-		ends_at: '2026-04-15T20:00',
+		date: '2026-04-15',
+		start_time: '18:00',
+		duration: '120',
 		venue_name: 'Rådhuset',
 		venue_address: 'Rådhusgata 1',
+		venue_postal_code: '',
+		venue_city: '',
+		directions: '',
 		map_url: '',
 		description: '',
 		cover_alt: '',
@@ -48,11 +51,13 @@ describe('parseEventForm (event)', () => {
 			cover: null,
 			input: {
 				title: 'Sikkerhet i skyen',
-				slug: 'sikkerhet-i-skyen',
 				startsAt: '2026-04-15T16:00:00.000Z',
 				endsAt: '2026-04-15T18:00:00.000Z',
 				venueName: 'Rådhuset',
 				venueAddress: 'Rådhusgata 1',
+				venuePostalCode: '',
+				venueCity: '',
+				directions: '',
 				mapUrl: 'https://maps.example/x',
 				coverAlt: '',
 				removeCover: false,
@@ -94,35 +99,86 @@ describe('parseEventForm (event)', () => {
 		}
 	});
 
-	it('requires a title and a slug', () => {
+	it('requires a title', () => {
 		expect(errorsOf({ title: ' ' }).title).toBe('Skriv en tittel.');
-		expect(errorsOf({ slug: '' }).slug).toBe('Skriv en adresse.');
 	});
 
-	it('rejects reserved and malformed slugs', () => {
-		expect(errorsOf({ slug: 'Admin' }).slug).toBe('Denne adressen er reservert.');
-		expect(errorsOf({ slug: 'admin' }).slug).toBe('Denne adressen er reservert.');
-		expect(errorsOf({ slug: 'join' }).slug).toBe('Denne adressen er reservert.');
-		expect(errorsOf({ slug: 'calendar' }).slug).toBe('Denne adressen er reservert.');
-		expect(errorsOf({ slug: 'a--b' }).slug).toBe('Bruk små bokstaver, tall og bindestrek.');
+	it('has no slug in the input', () => {
+		const result = parseEventForm(form(), { mode: 'event', now: NOW, hasCover: false });
+		expect(result.ok && 'slug' in result.input).toBe(false);
 	});
 
-	it('limits a typed slug to 60 characters', () => {
-		expect(errorsOf({ slug: 'a'.repeat(61) }).slug).toBe('Adressen kan være høyst 60 tegn.');
-		const ok = parseEventForm(form({ slug: 'a'.repeat(60) }), {
+	it('turns date, start and duration into Oslo-time instants', () => {
+		const result = parseEventForm(
+			form({ date: '2026-01-15', start_time: '18:00', duration: '150' }),
+			{ mode: 'event', now: NOW, hasCover: false }
+		);
+		expect(result).toMatchObject({
+			ok: true,
+			input: { startsAt: '2026-01-15T17:00:00.000Z', endsAt: '2026-01-15T19:30:00.000Z' }
+		});
+	});
+
+	it('requires date, start and duration', () => {
+		expect(errorsOf({ date: '' }).date).toBe('Velg dato.');
+		expect(errorsOf({ start_time: '' }).startTime).toBe('Velg starttidspunkt.');
+		expect(errorsOf({ duration: '' }).duration).toBe('Velg varighet.');
+	});
+
+	it('rejects a duration that is not a positive whole number of minutes', () => {
+		for (const bad of ['0', '-30', 'abc', '1.5']) {
+			expect(errorsOf({ duration: bad }).duration).toBe('Velg varighet.');
+		}
+	});
+
+	it('accepts an odd duration so stored meetings round-trip', () => {
+		const result = parseEventForm(form({ start_time: '18:10', duration: '200' }), {
 			mode: 'event',
 			now: NOW,
 			hasCover: false
 		});
-		expect(ok.ok).toBe(true);
+		expect(result).toMatchObject({
+			ok: true,
+			input: { startsAt: '2026-04-15T16:10:00.000Z', endsAt: '2026-04-15T19:30:00.000Z' }
+		});
 	});
 
-	it('validates the times', () => {
-		expect(errorsOf({ starts_at: '' }).startsAt).toBe('Velg starttidspunkt.');
-		expect(errorsOf({ ends_at: '2026-04-15T18:00' }).endsAt).toBe('Slutt må være etter start.');
-		expect(errorsOf({ starts_at: '2027-03-28T02:30', ends_at: '2027-03-28T04:00' }).startsAt).toBe(
+	it('flags a start time that does not exist (spring DST gap)', () => {
+		expect(errorsOf({ date: '2027-03-28', start_time: '02:30' }).startTime).toBe(
 			'Tidspunktet finnes ikke (sommertid).'
 		);
+	});
+
+	it('accepts an empty or four-digit postal code only', () => {
+		for (const bad of ['651', '65170', 'abcd']) {
+			expect(errorsOf({ venue_postal_code: bad }).venuePostalCode).toBe(
+				'Postnummeret må ha fire siffer.'
+			);
+		}
+		const result = parseEventForm(
+			form({ venue_postal_code: ' 6509 ', venue_city: ' Kristiansund ' }),
+			{
+				mode: 'event',
+				now: NOW,
+				hasCover: false
+			}
+		);
+		expect(result).toMatchObject({
+			ok: true,
+			input: { venuePostalCode: '6509', venueCity: 'Kristiansund' }
+		});
+	});
+
+	it('limits the directions to 1000 characters', () => {
+		expect(errorsOf({ directions: 'a'.repeat(1001) }).directions).toBe(
+			'Teksten kan ha høyst 1000 tegn.'
+		);
+		const ok = parseEventForm(form({ directions: ' ' + 'a'.repeat(1000) + ' ' }), {
+			mode: 'event',
+			now: NOW,
+			hasCover: false
+		});
+		expect(ok.ok && ok.input.directions).toBe('a'.repeat(1000));
 	});
 
 	it('only accepts http(s) map links', () => {
@@ -178,7 +234,7 @@ describe('parseEventForm (event)', () => {
 	});
 
 	it('validates attendee count', () => {
-		const past = { starts_at: '2026-02-01T18:00', ends_at: '2026-02-01T20:00' };
+		const past = { date: '2026-02-01', start_time: '18:00', duration: '120' };
 		for (const bad of ['-1', '2.5', 'x']) {
 			expect(errorsOf({ ...past, attendee_count: bad }).attendeeCount).toBe(
 				'Skriv et helt tall (0 eller mer).'
@@ -193,7 +249,7 @@ describe('parseEventForm (event)', () => {
 	});
 
 	it('caps attendee count at 100000', () => {
-		const past = { starts_at: '2026-02-01T18:00', ends_at: '2026-02-01T20:00' };
+		const past = { date: '2026-02-01', start_time: '18:00', duration: '120' };
 		for (const big of ['100001', '2147483648', '99999999999999999999']) {
 			expect(errorsOf({ ...past, attendee_count: big }).attendeeCount).toBe('Tallet er for stort.');
 		}
@@ -222,17 +278,16 @@ describe('parseEventForm (event)', () => {
 });
 
 describe('parseEventForm (past)', () => {
-	const past = { starts_at: '2026-02-01T18:00', ends_at: '2026-02-01T20:00', attendee_count: '10' };
+	const past = { date: '2026-02-01', start_time: '18:00', duration: '120', attendee_count: '10' };
 
 	it('accepts a meeting that has started', () => {
 		expect(parseEventForm(form(past), { mode: 'past', now: NOW, hasCover: false }).ok).toBe(true);
 	});
 
 	it('requires the start to be in the past', () => {
-		expect(
-			errorsOf({ ...past, starts_at: '2026-04-15T18:00', ends_at: '2026-04-15T20:00' }, 'past')
-				.startsAt
-		).toBe('Et tidligere møte må ha startet.');
+		expect(errorsOf({ ...past, date: '2026-04-15' }, 'past').date).toBe(
+			'Et tidligere møte må ha startet.'
+		);
 	});
 
 	it('requires an attendee count', () => {

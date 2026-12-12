@@ -5,7 +5,6 @@
 	import { osloLocalToIso } from '#shared/format/oslo-time.ts';
 	import CoverField from './CoverField.svelte';
 	import RichTextEditor from './RichTextEditor.svelte';
-	import { slugify } from './slugify';
 	import type { EventFormErrors, EventFormMode, EventFormValues } from './types';
 
 	// The meeting form for new and existing meetings. The action buttons come from the
@@ -15,14 +14,12 @@
 		mode,
 		values,
 		errors,
-		slugLocked,
 		coverUrl,
 		children
 	}: {
 		mode: EventFormMode;
 		values: EventFormValues;
 		errors: EventFormErrors;
-		slugLocked: boolean;
 		coverUrl: string | null;
 		children?: Snippet;
 	} = $props();
@@ -31,21 +28,11 @@
 
 	const initial = untrack(() => values);
 	let title = $state(initial.title);
-	let slug = $state(initial.slug);
-	let startsAt = $state(initial.starts_at);
-	// The slug follows the title until it is typed by hand (or locked).
-	let slugEdited = $state(initial.slug !== '' && initial.slug !== slugify(initial.title));
-
-	function titleInput() {
-		if (!slugLocked && !slugEdited) slug = slugify(title);
-	}
-
-	function slugInput() {
-		slugEdited = slug !== '';
-	}
+	let date = $state(initial.date);
+	let startTime = $state(initial.start_time);
 
 	const started = $derived.by(() => {
-		const iso = osloLocalToIso(startsAt);
+		const iso = osloLocalToIso(`${date}T${startTime}`);
 		return iso !== null && new Date(iso) <= new Date();
 	});
 	const showAttendance = $derived(
@@ -87,7 +74,6 @@
 			type="text"
 			required
 			bind:value={title}
-			oninput={titleInput}
 			aria-invalid={invalid('title')}
 			aria-describedby={describedBy('title', 'title')}
 			class={field}
@@ -95,58 +81,50 @@
 		{@render error('title', 'title')}
 	</div>
 
-	<div class="space-y-2">
-		<label for="slug" class="block font-semibold">Adresse</label>
-		<p id="slug-hint" class="text-sm text-muted">
-			{#if slugLocked}
-				Adressen er låst etter publisering.
-			{:else}
-				Siste del av lenken til møtet. Små bokstaver, tall og bindestrek.
-			{/if}
-		</p>
-		<input
-			id="slug"
-			name="slug"
-			type="text"
-			required
-			readonly={slugLocked}
-			bind:value={slug}
-			oninput={slugInput}
-			aria-invalid={invalid('slug')}
-			aria-describedby={describedBy('slug', 'slug', 'slug-hint')}
-			class="{field} read-only:text-muted"
-		/>
-		{@render error('slug', 'slug')}
-	</div>
-
-	<div class="grid gap-6 sm:grid-cols-2">
+	<div class="grid gap-6 sm:grid-cols-3">
 		<div class="space-y-2">
-			<label for="starts_at" class="block font-semibold">Start</label>
+			<label for="date" class="block font-semibold">Dato</label>
 			<input
-				id="starts_at"
-				name="starts_at"
-				type="datetime-local"
+				id="date"
+				name="date"
+				type="date"
 				required
-				bind:value={startsAt}
-				aria-invalid={invalid('startsAt')}
-				aria-describedby={describedBy('startsAt', 'starts_at')}
+				bind:value={date}
+				aria-invalid={invalid('date')}
+				aria-describedby={describedBy('date', 'date')}
 				class={field}
 			/>
-			{@render error('startsAt', 'starts_at')}
+			{@render error('date', 'date')}
 		</div>
 		<div class="space-y-2">
-			<label for="ends_at" class="block font-semibold">Slutt</label>
+			<label for="start_time" class="block font-semibold">Start</label>
 			<input
-				id="ends_at"
-				name="ends_at"
-				type="datetime-local"
+				id="start_time"
+				name="start_time"
+				type="text"
 				required
-				value={values.ends_at}
-				aria-invalid={invalid('endsAt')}
-				aria-describedby={describedBy('endsAt', 'ends_at')}
+				placeholder="18:00"
+				bind:value={startTime}
+				aria-invalid={invalid('startTime')}
+				aria-describedby={describedBy('startTime', 'start_time')}
 				class={field}
 			/>
-			{@render error('endsAt', 'ends_at')}
+			{@render error('startTime', 'start_time')}
+		</div>
+		<div class="space-y-2">
+			<label for="duration" class="block font-semibold">Varighet</label>
+			<input
+				id="duration"
+				name="duration"
+				type="text"
+				inputmode="numeric"
+				required
+				value={values.duration}
+				aria-invalid={invalid('duration')}
+				aria-describedby={describedBy('duration', 'duration')}
+				class={field}
+			/>
+			{@render error('duration', 'duration')}
 		</div>
 	</div>
 
@@ -166,6 +144,33 @@
 		/>
 	</div>
 
+	<div class="grid gap-6 sm:grid-cols-2">
+		<div class="space-y-2">
+			<label for="venue_postal_code" class="block font-semibold">Postnummer</label>
+			<input
+				id="venue_postal_code"
+				name="venue_postal_code"
+				type="text"
+				inputmode="numeric"
+				value={values.venue_postal_code}
+				aria-invalid={invalid('venuePostalCode')}
+				aria-describedby={describedBy('venuePostalCode', 'venue_postal_code')}
+				class={field}
+			/>
+			{@render error('venuePostalCode', 'venue_postal_code')}
+		</div>
+		<div class="space-y-2">
+			<label for="venue_city" class="block font-semibold">Poststed</label>
+			<input
+				id="venue_city"
+				name="venue_city"
+				type="text"
+				value={values.venue_city}
+				class={field}
+			/>
+		</div>
+	</div>
+
 	<div class="space-y-2">
 		<label for="map_url" class="block font-semibold">Kartlenke</label>
 		<input
@@ -178,6 +183,19 @@
 			class={field}
 		/>
 		{@render error('mapUrl', 'map_url')}
+	</div>
+
+	<div class="space-y-2">
+		<label for="directions" class="block font-semibold">Slik finner du fram</label>
+		<textarea
+			id="directions"
+			name="directions"
+			rows="3"
+			value={values.directions}
+			aria-invalid={invalid('directions')}
+			aria-describedby={describedBy('directions', 'directions')}
+			class={field}></textarea>
+		{@render error('directions', 'directions')}
 	</div>
 
 	<div class="space-y-2">

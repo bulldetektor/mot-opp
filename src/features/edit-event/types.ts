@@ -15,6 +15,9 @@ export type AdminEvent = {
 	publishedAt: string | null;
 	venueName: string;
 	venueAddress: string;
+	venuePostalCode: string;
+	venueCity: string;
+	directions: string;
 	mapUrl: string | null;
 	description: RichTextNode;
 	coverPath: string | null;

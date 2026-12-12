@@ -1,4 +1,5 @@
 import { eventDbError } from '#shared/event-form/db-errors.ts';
+import { slugify } from '#shared/event-form/slugify.ts';
 import { eventColumns } from '#shared/event-form/event-columns.ts';
 import { removeCover, storeCover } from '#shared/event-form/store-cover.server.ts';
 import type { CoverUpload, EventFormErrors, EventInput } from '#shared/event-form/types.ts';
@@ -23,7 +24,7 @@ export async function createHistoricalEvent(
 	const { error } = await db.from('events').insert({
 		id,
 		forum_id: forumId,
-		slug: input.slug,
+		slug: slugify(input.title), // TODO(task 3): pickSlug
 		...eventColumns(input),
 		status: 'published',
 		is_historical: true,

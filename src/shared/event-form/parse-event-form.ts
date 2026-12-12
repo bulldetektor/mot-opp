@@ -2,11 +2,10 @@ import { osloLocalToIso } from '#shared/format/oslo-time.ts';
 import { parseRichTextField } from '#shared/rich-text/sanitize.ts';
 import type { EventFormErrors, EventFormMode, EventFormValues, EventInput } from './types';
 
-/** Mirrors the database constraint events_slug_check. */
-const RESERVED_SLUGS = new Set(['admin', 'join', 'calendar']);
-const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Highest attendee count we store; also keeps the value inside the int column. */
 const MAX_ATTENDEE_COUNT = 100000;
+const MAX_DIRECTIONS_LENGTH = 1000;
+const MINUTE_MS = 60 * 1000;
 
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
@@ -21,11 +20,14 @@ export function parseEventForm(
 	| { ok: false; errors: EventFormErrors; values: EventFormValues } {
 	const values: EventFormValues = {
 		title: text(form, 'title'),
-		slug: text(form, 'slug'),
-		starts_at: text(form, 'starts_at'),
-		ends_at: text(form, 'ends_at'),
+		date: text(form, 'date'),
+		start_time: text(form, 'start_time'),
+		duration: text(form, 'duration'),
 		venue_name: text(form, 'venue_name'),
 		venue_address: text(form, 'venue_address'),
+		venue_postal_code: text(form, 'venue_postal_code'),
+		venue_city: text(form, 'venue_city'),
+		directions: text(form, 'directions'),
 		map_url: text(form, 'map_url'),
 		description: text(form, 'description'),
 		cover_alt: text(form, 'cover_alt'),
@@ -37,33 +39,34 @@ export function parseEventForm(
 	const title = values.title.trim();
 	if (!title) errors.title = 'Skriv en tittel.';
 
-	const slug = values.slug.trim();
-	if (!slug) errors.slug = 'Skriv en adresse.';
-	else if (RESERVED_SLUGS.has(slug.toLowerCase())) errors.slug = 'Denne adressen er reservert.';
-	else if (!SLUG_FORMAT.test(slug)) errors.slug = 'Bruk små bokstaver, tall og bindestrek.';
-	else if (slug.length > 60) errors.slug = 'Adressen kan være høyst 60 tegn.';
-
+	const date = values.date.trim();
+	const startTime = values.start_time.trim();
 	let startsAt = '';
-	const startRaw = values.starts_at.trim();
-	if (!startRaw) errors.startsAt = 'Velg starttidspunkt.';
-	else {
-		const iso = osloLocalToIso(startRaw);
+	let endsAt = '';
+	if (!date) errors.date = 'Velg dato.';
+	if (!startTime) errors.startTime = 'Velg starttidspunkt.';
+	if (date && startTime) {
+		const iso = osloLocalToIso(`${date}T${startTime}`);
 		if (iso) startsAt = iso;
-		else errors.startsAt = 'Tidspunktet finnes ikke (sommertid).';
+		else errors.startTime = 'Tidspunktet finnes ikke (sommertid).';
 	}
 
-	let endsAt = '';
-	const endRaw = values.ends_at.trim();
-	if (!endRaw) errors.endsAt = 'Velg sluttidspunkt.';
-	else {
-		const iso = osloLocalToIso(endRaw);
-		if (iso) endsAt = iso;
-		else errors.endsAt = 'Tidspunktet finnes ikke (sommertid).';
-	}
-	if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt))
-		errors.endsAt = 'Slutt må være etter start.';
+	const durationRaw = values.duration.trim();
+	const durationMinutes = /^\d+$/.test(durationRaw) ? Number(durationRaw) : 0;
+	if (durationMinutes <= 0) errors.duration = 'Velg varighet.';
+	else if (startsAt)
+		endsAt = new Date(new Date(startsAt).getTime() + durationMinutes * MINUTE_MS).toISOString();
+
 	if (startsAt && opts.mode === 'past' && new Date(startsAt) >= opts.now)
-		errors.startsAt = 'Et tidligere møte må ha startet.';
+		errors.date = 'Et tidligere møte må ha startet.';
+
+	const venuePostalCode = values.venue_postal_code.trim();
+	if (!/^(\d{4})?$/.test(venuePostalCode))
+		errors.venuePostalCode = 'Postnummeret må ha fire siffer.';
+
+	const directions = values.directions.trim();
+	if (directions.length > MAX_DIRECTIONS_LENGTH)
+		errors.directions = 'Teksten kan ha høyst 1000 tegn.';
 
 	let mapUrl: string | null = null;
 	// Phones often capitalise the first letter ("Https://"); the database check is case-sensitive.
@@ -102,11 +105,13 @@ export function parseEventForm(
 		cover,
 		input: {
 			title,
-			slug,
 			startsAt,
 			endsAt,
 			venueName: values.venue_name.trim(),
 			venueAddress: values.venue_address.trim(),
+			venuePostalCode,
+			venueCity: values.venue_city.trim(),
+			directions,
 			mapUrl,
 			description: description.doc,
 			coverAlt: removeCover ? '' : coverAlt,

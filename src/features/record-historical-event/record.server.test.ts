@@ -8,11 +8,13 @@ const forumId = '11111111-1111-4111-8111-111111111111';
 
 const input: EventInput = {
 	title: 'Årsmøtet 2024',
-	slug: 'arsmotet-2024',
 	startsAt: '2024-03-14T17:00:00.000Z',
 	endsAt: '2024-03-14T19:00:00.000Z',
 	venueName: 'Biblioteket',
 	venueAddress: 'Kaibakken 1',
+	venuePostalCode: '6509',
+	venueCity: 'Kristiansund',
+	directions: '',
 	mapUrl: null,
 	description: { type: 'doc', content: [{ type: 'paragraph' }] },
 	coverAlt: '',
@@ -53,7 +55,7 @@ describe('createHistoricalEvent', () => {
 		const result = await createHistoricalEvent(db, forumId, { ...input, coverAlt: 'Salen' }, cover);
 		expect(result).toEqual({
 			ok: false,
-			errors: { slug: 'Adressen er allerede i bruk i dette forumet.' }
+			errors: { form: 'Adressen er allerede i bruk i dette forumet.' }
 		});
 		const uploaded = storage[0].args[0] as string;
 		expect(storage[1]).toMatchObject({ method: 'remove', args: [[uploaded]] });

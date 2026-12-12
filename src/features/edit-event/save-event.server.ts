@@ -1,4 +1,5 @@
 import { eventDbError } from '#shared/event-form/db-errors.ts';
+import { slugify } from '#shared/event-form/slugify.ts';
 import { eventColumns } from '#shared/event-form/event-columns.ts';
 import { removeCover, storeCover } from '#shared/event-form/store-cover.server.ts';
 import type { CoverUpload, EventFormErrors, EventInput } from '#shared/event-form/types.ts';
@@ -34,7 +35,7 @@ export async function createEvent(
 	const { error } = await db.from('events').insert({
 		id,
 		forum_id: forumId,
-		slug: input.slug,
+		slug: slugify(input.title), // TODO(task 3): pickSlug
 		...eventColumns(input),
 		status: 'draft',
 		cover_image_path: coverPath,
@@ -50,7 +51,7 @@ export async function createEvent(
 /**
  * Saves the edit form. A new cover is uploaded first and the old object removed only
  * after the row points at the new one; «Fjern bildet» clears the columns, then removes
- * the object. The slug is sent only when it changed (the trigger locks it once published).
+ * the object.
  */
 export async function updateEvent(
 	db: Db,
@@ -64,7 +65,6 @@ export async function updateEvent(
 		: null;
 
 	const patch: TablesUpdate<'events'> = eventColumns(input);
-	if (input.slug !== current.slug) patch.slug = input.slug;
 	if (newPath) {
 		patch.cover_image_path = newPath;
 		patch.cover_image_alt = input.coverAlt;

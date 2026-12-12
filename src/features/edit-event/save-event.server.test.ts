@@ -10,11 +10,13 @@ const eventId = '22222222-2222-4222-8222-222222222222';
 
 const input: EventInput = {
 	title: 'Julemøte',
-	slug: 'julemote',
 	startsAt: '2027-01-14T17:00:00.000Z',
 	endsAt: '2027-01-14T19:00:00.000Z',
 	venueName: 'Biblioteket',
 	venueAddress: 'Kaibakken 1',
+	venuePostalCode: '6509',
+	venueCity: 'Kristiansund',
+	directions: '',
 	mapUrl: null,
 	description: { type: 'doc', content: [{ type: 'paragraph' }] },
 	coverAlt: '',
@@ -34,6 +36,9 @@ const current: AdminEvent = {
 	publishedAt: null,
 	venueName: 'Biblioteket',
 	venueAddress: 'Kaibakken 1',
+	venuePostalCode: '6509',
+	venueCity: 'Kristiansund',
+	directions: '',
 	mapUrl: null,
 	description: input.description,
 	coverPath: null,
@@ -98,7 +103,7 @@ describe('createEvent', () => {
 		const result = await createEvent(db, forumId, { ...input, coverAlt: 'Salen' }, cover);
 		expect(result).toEqual({
 			ok: false,
-			errors: { slug: 'Adressen er allerede i bruk i dette forumet.' }
+			errors: { form: 'Adressen er allerede i bruk i dette forumet.' }
 		});
 		const uploaded = storage[0].args[0] as string;
 		expect(storage[1]).toMatchObject({ method: 'remove', args: [[uploaded]] });
@@ -119,7 +124,7 @@ describe('createEvent', () => {
 describe('updateEvent', () => {
 	const updated: Result = { data: [{ id: eventId }], error: null };
 
-	it('updates the fields and leaves slug out when it did not change', async () => {
+	it('updates the fields and never sends a slug', async () => {
 		const { db, queries } = fakeDb({ query: () => updated });
 		const result = await updateEvent(db, forumId, current, { ...input, attendeeCount: 12 }, null);
 		expect(result).toEqual({ ok: true });
@@ -130,18 +135,15 @@ describe('updateEvent', () => {
 			ends_at: input.endsAt,
 			venue_name: 'Biblioteket',
 			venue_address: 'Kaibakken 1',
+			venue_postal_code: '6509',
+			venue_city: 'Kristiansund',
+			directions: '',
 			map_url: null,
 			description_json: input.description,
 			manual_attendee_count: 12
 		});
 		expect(call?.ops).toContainEqual({ name: 'eq', args: ['id', eventId] });
 		expect(call?.ops).toContainEqual({ name: 'eq', args: ['forum_id', forumId] });
-	});
-
-	it('sends the slug when it changed', async () => {
-		const { db, queries } = fakeDb({ query: () => updated });
-		await updateEvent(db, forumId, current, { ...input, slug: 'nytt-navn' }, null);
-		expect(writeOf(queries, 'update').values).toMatchObject({ slug: 'nytt-navn' });
 	});
 
 	it('never sends fields organizers must not write', async () => {
@@ -176,16 +178,10 @@ describe('updateEvent', () => {
 			coverPath: `${forumId}/${eventId}/old.png`,
 			coverAlt: 'Gammel'
 		};
-		const result = await updateEvent(
-			db,
-			forumId,
-			withCover,
-			{ ...input, slug: 'opptatt', coverAlt: 'Ny' },
-			cover
-		);
+		const result = await updateEvent(db, forumId, withCover, { ...input, coverAlt: 'Ny' }, cover);
 		expect(result).toEqual({
 			ok: false,
-			errors: { slug: 'Adressen er allerede i bruk i dette forumet.' }
+			errors: { form: 'Adressen er allerede i bruk i dette forumet.' }
 		});
 		const newPath = storage[0].args[0] as string;
 		expect(storage.slice(1)).toEqual([
@@ -226,10 +222,10 @@ describe('updateEvent', () => {
 
 	it('maps trigger refusals to form errors', async () => {
 		const { db } = fakeDb({ query: () => ({ data: null, error: { message: 'slug is locked' } }) });
-		const result = await updateEvent(db, forumId, current, { ...input, slug: 'annen' }, null);
+		const result = await updateEvent(db, forumId, current, input, null);
 		expect(result).toEqual({
 			ok: false,
-			errors: { slug: 'Adressen kan ikke endres etter at møtet er publisert.' }
+			errors: { form: 'Adressen kan ikke endres etter at møtet er publisert.' }
 		});
 	});
 
