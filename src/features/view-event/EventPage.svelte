@@ -38,7 +38,7 @@
 		</div>
 		{#if event.venueName || event.venueAddress || event.venuePostalCode || event.venueCity}
 			<div>
-				<dt class="text-sm text-muted">Sted</dt>
+				<dt class="text-sm text-muted">Hvor</dt>
 				<dd>
 					{#if event.venueName}<span class="block">{event.venueName}</span>{/if}
 					{#if event.venueAddress}<span class="block">{event.venueAddress}</span>{/if}

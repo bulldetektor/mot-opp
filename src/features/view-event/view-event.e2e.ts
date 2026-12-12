@@ -9,6 +9,7 @@ test('meeting page shows time, place and description', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Julemøte med lynforedrag');
 	await expect(page.getByText(/\d{2}:\d{2}–\d{2}:\d{2}/)).toBeVisible();
 	await expect(page.getByText('Kristiansund bibliotek')).toBeVisible();
+	await expect(page.getByRole('term').filter({ hasText: 'Hvor' })).toBeVisible();
 	await expect(page.getByText('Kaibakken 1', { exact: true })).toBeVisible();
 	await expect(page.getByText('6509 Kristiansund', { exact: true })).toBeVisible();
 	await expect(page.getByRole('term').filter({ hasText: 'Slik finner du fram' })).toBeVisible();
