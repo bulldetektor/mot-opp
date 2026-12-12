@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatTimeRange, formatWhen } from './oslo-time';
+import {
+	formatDate,
+	formatTimeRange,
+	formatWhen,
+	isoToOsloLocal,
+	osloLocalToIso
+} from './oslo-time';
 
 describe('formatWhen', () => {
 	it('shows one date and a time range for a normal meeting', () => {
@@ -42,5 +48,40 @@ describe('formatTimeRange', () => {
 
 	it('shows times only when the meeting crosses midnight', () => {
 		expect(formatTimeRange('2026-01-15T22:00:00Z', '2026-01-16T00:30:00Z')).toBe('23:00–01:30');
+	});
+});
+
+describe('osloLocalToIso', () => {
+	it('converts winter time (UTC+1)', () => {
+		expect(osloLocalToIso('2026-01-15T18:00')).toBe('2026-01-15T17:00:00.000Z');
+	});
+
+	it('converts summer time (UTC+2)', () => {
+		expect(osloLocalToIso('2026-06-15T18:00')).toBe('2026-06-15T16:00:00.000Z');
+	});
+
+	it('rejects a local time skipped by the spring DST change', () => {
+		expect(osloLocalToIso('2027-03-28T02:30')).toBeNull();
+	});
+
+	it('takes the first occurrence of the repeated autumn hour', () => {
+		expect(osloLocalToIso('2026-10-25T02:30')).toBe('2026-10-25T00:30:00.000Z');
+	});
+
+	it('rejects a bad format or a non-existent date', () => {
+		expect(osloLocalToIso('15.01.2026 18:00')).toBeNull();
+		expect(osloLocalToIso('2026-02-30T18:00')).toBeNull();
+		expect(osloLocalToIso('')).toBeNull();
+	});
+});
+
+describe('isoToOsloLocal', () => {
+	it('round-trips winter and summer', () => {
+		expect(isoToOsloLocal('2026-01-15T17:00:00.000Z')).toBe('2026-01-15T18:00');
+		expect(isoToOsloLocal('2026-06-15T16:00:00.000Z')).toBe('2026-06-15T18:00');
+	});
+
+	it('shows midnight as 00:00', () => {
+		expect(isoToOsloLocal('2026-01-15T23:00:00.000Z')).toBe('2026-01-16T00:00');
 	});
 });
