@@ -243,7 +243,7 @@ describe('updateEvent', () => {
 });
 
 describe('deleteEvent', () => {
-	it('deletes the row, then its cover object', async () => {
+	it('deletes the row in this forum only, then its cover object', async () => {
 		const { db, queries, storage } = fakeDb({
 			query: () => ({ data: [{ id: eventId }], error: null })
 		});
@@ -252,9 +252,10 @@ describe('deleteEvent', () => {
 			coverPath: `${forumId}/${eventId}/old.png`,
 			coverAlt: 'Gammel'
 		};
-		await expect(deleteEvent(db, withCover)).resolves.toBe(true);
+		await expect(deleteEvent(db, forumId, withCover)).resolves.toBe(true);
 		const { call } = writeOf(queries, 'delete');
 		expect(call?.ops).toContainEqual({ name: 'eq', args: ['id', eventId] });
+		expect(call?.ops).toContainEqual({ name: 'eq', args: ['forum_id', forumId] });
 		expect(storage).toEqual([
 			expect.objectContaining({ method: 'remove', args: [[withCover.coverPath]] })
 		]);
@@ -267,12 +268,12 @@ describe('deleteEvent', () => {
 			coverPath: `${forumId}/${eventId}/old.png`,
 			coverAlt: 'Gammel'
 		};
-		await expect(deleteEvent(db, withCover)).resolves.toBe(false);
+		await expect(deleteEvent(db, forumId, withCover)).resolves.toBe(false);
 		expect(storage).toEqual([]);
 	});
 
 	it('throws on a database error', async () => {
 		const { db } = fakeDb({ query: () => ({ data: null, error: { code: 'X', message: 'down' } }) });
-		await expect(deleteEvent(db, current)).rejects.toThrow('Could not delete meeting');
+		await expect(deleteEvent(db, forumId, current)).rejects.toThrow('Could not delete meeting');
 	});
 });

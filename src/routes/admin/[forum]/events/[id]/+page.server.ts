@@ -80,7 +80,7 @@ export const actions = {
 
 	delete: async ({ locals, params }) => {
 		const { forum, event } = await guard(locals, params);
-		if (!(await deleteEvent(locals.db, event))) {
+		if (!(await deleteEvent(locals.db, forum.id, event))) {
 			return fail(400, {
 				errors: { form: 'Møtet kan ikke slettes fordi det har vært publisert.' },
 				values: formValuesOf(event)
