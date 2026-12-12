@@ -6,14 +6,32 @@ const now = new Date('2026-06-01T12:00:00Z');
 
 /** A stand-in for db.from('forums').select(...).eq(...).maybeSingle() resolving to `result`. */
 function dbReturning(result: { data: unknown; error: unknown }): Db {
-	return {
-		from: () => ({
-			select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(result) }) })
-		})
-	} as unknown as Db;
+	const builder = {
+		select: () => builder,
+		eq: () => builder,
+		in: () => builder,
+		maybeSingle: () => Promise.resolve(result)
+	};
+	return { from: () => builder } as unknown as Db;
 }
 
 describe('loadForumPage', () => {
+	it('filters the embedded meetings to published and cancelled explicitly', async () => {
+		const inCalls: unknown[][] = [];
+		const builder = {
+			select: () => builder,
+			eq: () => builder,
+			in: (...args: unknown[]) => {
+				inCalls.push(args);
+				return builder;
+			},
+			maybeSingle: () => Promise.resolve({ data: null, error: null })
+		};
+		const db = { from: () => builder } as unknown as Db;
+		await loadForumPage(db, 'ksuitf', now);
+		expect(inCalls).toContainEqual(['events.status', ['published', 'cancelled']]);
+	});
+
 	it('returns the forum with its meetings split into upcoming and past', async () => {
 		const forum = { slug: 'ksuitf', name: 'KSU IT-Forum', description: 'Om forumet' };
 		const events = [

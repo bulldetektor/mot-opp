@@ -12,6 +12,10 @@ export type IcsEvent = {
 	url: string;
 	description: string;
 	cancelled: boolean;
+	/** Revision number; calendar apps use it to apply updates. */
+	sequence: number;
+	/** ISO timestamp of the last edit. */
+	lastModified: string;
 };
 
 const MAX_OCTETS = 75;
@@ -75,6 +79,8 @@ function eventLines(event: IcsEvent, stamp: string): string[] {
 		'BEGIN:VEVENT',
 		`UID:${stripControls(event.uid)}`,
 		`DTSTAMP:${stamp}`,
+		`SEQUENCE:${Math.trunc(event.sequence)}`,
+		`LAST-MODIFIED:${utc(event.lastModified)}`,
 		`DTSTART:${utc(event.startsAt)}`,
 		`DTEND:${utc(event.endsAt)}`,
 		`SUMMARY:${escapeText(event.title)}`,

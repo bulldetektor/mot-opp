@@ -9,6 +9,9 @@ export type EventDetails = {
 	mapUrl: string | null;
 	cancelled: boolean;
 	attendeeCount: number | null;
+	cover: { url: string; alt: string } | null;
+	sequence: number;
+	updatedAt: string;
 	forumSlug: string;
 	forumName: string;
 	/** Rendered through the rich-text whitelist; safe to insert as HTML. */

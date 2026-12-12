@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderWebHtml, toPlainText } from './render';
+import { MAX_RICH_TEXT_DEPTH, renderWebHtml, toPlainText } from './render';
 
 const text = (value: string, marks?: unknown[]) => ({ type: 'text', text: value, marks });
 const paragraph = (...content: unknown[]) => ({ type: 'paragraph', content });
@@ -96,6 +96,20 @@ describe('renderWebHtml', () => {
 		expect(renderWebHtml(input)).toBe('<p>tekst</p><p>inni</p>');
 	});
 
+	it('renders hard breaks as <br>', () => {
+		expect(renderWebHtml(doc(paragraph(text('a'), { type: 'hardBreak' }, text('b'))))).toBe(
+			'<p>a<br>b</p>'
+		);
+	});
+
+	it('renders deeply nested documents without throwing, ignoring everything below the cap', () => {
+		let node: unknown = paragraph(text('bunn'));
+		for (let i = 0; i < 50; i++) node = { type: 'blockquote', content: [node] };
+		const html = renderWebHtml(doc(node));
+		expect(html.match(/<blockquote>/g)).toHaveLength(MAX_RICH_TEXT_DEPTH);
+		expect(html).not.toContain('bunn');
+	});
+
 	it('returns an empty string for anything that is not a document', () => {
 		expect(renderWebHtml(null)).toBe('');
 		expect(renderWebHtml('x')).toBe('');
@@ -123,6 +137,23 @@ describe('toPlainText', () => {
 			{ type: 'image', attrs: { src: 'https://cdn.example.org/a.png', alt: 'Logo' } }
 		);
 		expect(toPlainText(input)).toBe('1. én\n2. to\n\n---\n\nLogo');
+	});
+
+	it('indents further paragraphs and nested lists under their list item', () => {
+		const item = (...content: unknown[]) => ({ type: 'listItem', content });
+		const bullets = (...items: unknown[]) => ({ type: 'bulletList', content: items });
+		expect(
+			toPlainText(doc(bullets(item(paragraph(text('first')), paragraph(text('second'))))))
+		).toBe('- first\n  second');
+		expect(
+			toPlainText(
+				doc(bullets(item(paragraph(text('parent')), bullets(item(paragraph(text('child')))))))
+			)
+		).toBe('- parent\n  - child');
+	});
+
+	it('turns hard breaks into newlines', () => {
+		expect(toPlainText(doc(paragraph(text('a'), { type: 'hardBreak' }, text('b'))))).toBe('a\nb');
 	});
 
 	it('returns an empty string for anything that is not a document', () => {

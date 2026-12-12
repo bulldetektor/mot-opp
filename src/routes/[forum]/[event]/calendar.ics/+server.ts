@@ -1,10 +1,11 @@
 import { error } from '@sveltejs/kit';
+import { SUPABASE_URL } from '$app/env/private';
 import { PUBLIC_SITE_URL } from '$app/env/public';
 import { eventIcs, loadEvent } from '#features/view-event/server';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, params }) => {
-	const event = await loadEvent(locals.db, params.forum, params.event);
+	const event = await loadEvent(locals.db, params.forum, params.event, SUPABASE_URL);
 	if (!event) {
 		error(404);
 	}

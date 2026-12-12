@@ -23,18 +23,28 @@ export async function mailCountTo(request: APIRequestContext, email: string) {
 	return ((await res.json()) as { messages: unknown[] }).messages.length;
 }
 
-/** The newest message in Mailpit addressed to `email` (waits for it to arrive). */
-export async function latestMailTo(request: APIRequestContext, email: string) {
+/** Id of the newest message in Mailpit addressed to `email`, or '' when there is none. */
+export async function latestMailId(request: APIRequestContext, email: string): Promise<string> {
+	const res = await request.get(`${mailpit()}/api/v1/search`, {
+		params: { query: `to:"${email}"`, limit: 1 }
+	});
+	expect(res.ok()).toBe(true);
+	const { messages } = (await res.json()) as { messages: { ID: string }[] };
+	return messages[0]?.ID ?? '';
+}
+
+/**
+ * The newest message in Mailpit addressed to `email` (waits for it to arrive). Pass
+ * `newerThan` (from latestMailId) for an address that already has mail, so an older
+ * message is never taken for the new one.
+ */
+export async function latestMailTo(request: APIRequestContext, email: string, newerThan = '') {
 	type Message = { Subject: string; Text: string };
 	let id = '';
 	await expect(async () => {
-		const res = await request.get(`${mailpit()}/api/v1/search`, {
-			params: { query: `to:"${email}"`, limit: 1 }
-		});
-		expect(res.ok()).toBe(true);
-		const { messages } = (await res.json()) as { messages: { ID: string }[] };
-		expect(messages.length).toBeGreaterThan(0);
-		id = messages[0].ID;
+		id = await latestMailId(request, email);
+		expect(id).not.toBe('');
+		expect(id).not.toBe(newerThan);
 	}).toPass({ timeout: 10_000 });
 	const res = await request.get(`${mailpit()}/api/v1/message/${id}`);
 	expect(res.ok()).toBe(true);
@@ -42,8 +52,12 @@ export async function latestMailTo(request: APIRequestContext, email: string) {
 }
 
 /** The sign-in link from the newest e-mail to `email`. */
-export async function magicLink(request: APIRequestContext, email: string): Promise<URL> {
-	const { Text } = await latestMailTo(request, email);
+export async function magicLink(
+	request: APIRequestContext,
+	email: string,
+	newerThan = ''
+): Promise<URL> {
+	const { Text } = await latestMailTo(request, email, newerThan);
 	const match = Text.match(/https?:\/\/\S+\/auth\/confirm\?[^\s)]+/);
 	if (!match) throw new Error(`No sign-in link in the e-mail:\n${Text}`);
 	return new URL(match[0]);
@@ -68,10 +82,15 @@ export async function requestLink(page: Page, email: string) {
 /** Path and query of a confirmation link, so the test addresses the app under test. */
 export const pathOf = (url: URL) => url.pathname + url.search;
 
-/** Signs `email` in through the real magic-link flow; ends on /me. */
+/**
+ * Signs `email` in through the real magic-link flow; ends on /me. Works for addresses
+ * that already have mail (the seed organizers), but each address can get only one
+ * e-mail per 60 s.
+ */
 export async function signIn(page: Page, request: APIRequestContext, email: string) {
+	const previous = await latestMailId(request, email);
 	await requestLink(page, email);
-	await open(page, pathOf(await magicLink(request, email)));
+	await open(page, pathOf(await magicLink(request, email, previous)));
 	await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
 	await expect(page).toHaveURL('/me');
 	await hydrated(page);

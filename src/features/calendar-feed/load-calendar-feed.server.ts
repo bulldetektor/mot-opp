@@ -13,9 +13,11 @@ export async function loadCalendarFeed(
 	const { data, error } = await db
 		.from('forums')
 		.select(
-			'name, events(id, slug, title, starts_at, ends_at, venue_name, venue_address, description_json, status)'
+			'name, events(id, slug, title, starts_at, ends_at, venue_name, venue_address, description_json, status, sequence, updated_at)'
 		)
 		.eq('slug', forumSlug)
+		// Organizers can read drafts through RLS; the feed must not publish them.
+		.in('events.status', ['published', 'cancelled'])
 		.order('starts_at', { referencedTable: 'events' })
 		.maybeSingle();
 

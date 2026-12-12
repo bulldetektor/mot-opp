@@ -12,6 +12,8 @@ export type FeedRow = {
 	venue_address: string;
 	description_json: unknown;
 	status: string;
+	sequence: number;
+	updated_at: string;
 };
 
 /**
@@ -37,7 +39,9 @@ export function feedIcs(
 				location: [row.venue_name, row.venue_address].filter(Boolean).join(', '),
 				url,
 				description: [toPlainText(row.description_json), url].filter(Boolean).join('\n\n'),
-				cancelled: row.status === 'cancelled'
+				cancelled: row.status === 'cancelled',
+				sequence: row.sequence,
+				lastModified: row.updated_at
 			};
 		}),
 		generatedAt

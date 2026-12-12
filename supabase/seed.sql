@@ -2,7 +2,11 @@
 insert into public.forums (slug, name, description, sender_name, is_active)
 values
   ('testforum', 'Testforum', 'Et forum for testing.', 'Testforum', true),
-  ('arkivert', 'Arkivert forum', 'Dette forumet er ikke aktivt.', 'Arkivert forum', false)
+  ('arkivert', 'Arkivert forum', 'Dette forumet er ikke aktivt.', 'Arkivert forum', false),
+  -- Only the admin e2e tests create and publish meetings here, so the other forums'
+  -- public lists stay exact.
+  ('e2e-admin', 'E2E-forum', 'Et forum for ende-til-ende-tester av møteadministrasjonen.',
+    'E2E-forum', true)
 on conflict (slug) do nothing;
 
 -- Meetings, with dates relative to now() so tests never go stale.
@@ -50,3 +54,53 @@ from (values
        description_json, status, is_historical, manual_attendee_count)
 join public.forums f on f.slug = e.forum_slug
 on conflict (forum_id, slug) do nothing;
+
+-- A cancelled meeting was published before it was cancelled (the trigger only
+-- stamps published_at for status published).
+update public.events set published_at = created_at
+where status = 'cancelled' and published_at is null;
+
+-- Organizers: real auth users (with e-mail identities) so the magic-link flow signs
+-- them in. Profiles come from the on_auth_user_created trigger.
+-- GoTrue cannot read NULL in the token columns, hence the empty strings.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+)
+values
+  ('00000000-0000-0000-0000-000000000000', '0e0e0000-0000-4000-8000-000000000001',
+    'authenticated', 'authenticated', 'arrangor@ksuitf.test', '', now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Arrangør KSU"}', now(), now(),
+    '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '0e0e0000-0000-4000-8000-000000000002',
+    'authenticated', 'authenticated', 'arrangor@testforum.test', '', now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Arrangør Test"}', now(), now(),
+    '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '0e0e0000-0000-4000-8000-000000000003',
+    'authenticated', 'authenticated', 'arrangor@e2e-admin.test', '', now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Arrangør E2E"}', now(), now(),
+    '', '', '', '')
+on conflict (id) do nothing;
+
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+select u.id::text, u.id,
+  jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+  'email', now(), now()
+from auth.users u
+where u.id in (
+  '0e0e0000-0000-4000-8000-000000000001',
+  '0e0e0000-0000-4000-8000-000000000002',
+  '0e0e0000-0000-4000-8000-000000000003'
+)
+on conflict do nothing;
+
+insert into public.forum_memberships (forum_id, profile_id, role, status, consent_at, source)
+select f.id, m.profile_id::uuid, 'organizer', 'subscribed', now(), 'signup'
+from (values
+  ('ksuitf', '0e0e0000-0000-4000-8000-000000000001'),
+  ('testforum', '0e0e0000-0000-4000-8000-000000000002'),
+  ('e2e-admin', '0e0e0000-0000-4000-8000-000000000003')
+) as m(forum_slug, profile_id)
+join public.forums f on f.slug = m.forum_slug
+on conflict (forum_id, profile_id) do nothing;

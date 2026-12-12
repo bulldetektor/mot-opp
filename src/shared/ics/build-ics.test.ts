@@ -11,13 +11,21 @@ const winter: IcsEvent = {
 	location: 'Kristiansund bibliotek, Kaibakken 1',
 	url: 'https://motopp.no/ksuitf/julemote',
 	description: 'Program:\nLynforedrag',
-	cancelled: false
+	cancelled: false,
+	sequence: 3,
+	lastModified: '2026-12-12T10:15:00Z'
 };
 
 const unfold = (ics: string) => ics.replace(/\r\n /g, '');
 const lines = (ics: string) => ics.split('\r\n').slice(0, -1);
 
 describe('buildIcs', () => {
+	it('writes SEQUENCE and LAST-MODIFIED for calendar revisions', () => {
+		const ics = buildIcs('KSU IT-Forum', [winter], generatedAt);
+		expect(ics).toContain('\r\nSEQUENCE:3\r\n');
+		expect(ics).toContain('\r\nLAST-MODIFIED:20261212T101500Z\r\n');
+	});
+
 	it('writes times in UTC, winter and summer', () => {
 		const summer = {
 			...winter,

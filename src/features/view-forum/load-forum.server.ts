@@ -4,7 +4,7 @@ import type { ForumPageData } from './types';
 
 /**
  * One active forum by slug with its visible meetings, or null if the forum does not
- * exist or is inactive (RLS hides inactive forums and draft meetings).
+ * exist or is inactive (RLS hides inactive forums; drafts are filtered explicitly).
  */
 export async function loadForumPage(
 	db: Db,
@@ -17,6 +17,8 @@ export async function loadForumPage(
 			'slug, name, description, events(slug, title, starts_at, ends_at, venue_name, status, is_historical, manual_attendee_count)'
 		)
 		.eq('slug', slug)
+		// Organizers can read drafts through RLS; the public page must not show them.
+		.in('events.status', ['published', 'cancelled'])
 		.maybeSingle();
 
 	if (error) {

@@ -12,7 +12,7 @@ test('home page shows MøtOpp in Norwegian', async ({ page }) => {
 test('home page lists active forums from the database by name', async ({ page }) => {
 	await page.goto('/');
 	const cards = page.getByRole('heading', { level: 3 });
-	await expect(cards).toHaveText(['KSU IT-Forum', 'Testforum']);
+	await expect(cards).toHaveText(['E2E-forum', 'KSU IT-Forum', 'Testforum']);
 	await expect(page.getByText('Arkivert forum')).toHaveCount(0);
 });
 

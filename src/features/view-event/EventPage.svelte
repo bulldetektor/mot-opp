@@ -11,6 +11,9 @@
 </svelte:head>
 
 <article class="space-y-8">
+	{#if event.cover}
+		<img src={event.cover.url} alt={event.cover.alt} class="mx-auto w-auto max-w-full" />
+	{/if}
 	<div class="space-y-4">
 		<a
 			href={resolve('/[forum]', { forum: event.forumSlug })}

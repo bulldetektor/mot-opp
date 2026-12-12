@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "events": {
                   Row: {
-                    "created_at": string,"description_json": NonNullable<Json>,"ends_at": string,"forum_id": string,"id": string,"invitation_sent_at": string | null,"is_historical": boolean,"manual_attendee_count": number | null,"map_url": string | null,"reminder_sent_at": string | null,"slug": string,"starts_at": string,"status": string,"title": string,"venue_address": string,"venue_name": string
+                    "cover_image_alt": string | null,"cover_image_path": string | null,"created_at": string,"description_json": NonNullable<Json>,"ends_at": string,"forum_id": string,"id": string,"invitation_sent_at": string | null,"is_historical": boolean,"manual_attendee_count": number | null,"map_url": string | null,"published_at": string | null,"reminder_sent_at": string | null,"sequence": number,"slug": string,"starts_at": string,"status": string,"title": string,"updated_at": string,"venue_address": string,"venue_name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at": string,"forum_id": string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"reminder_sent_at"?: string | null,"slug": string,"starts_at": string,"status"?: string,"title": string,"venue_address"?: string,"venue_name"?: string
+                    "cover_image_alt"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at": string,"forum_id": string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"published_at"?: string | null,"reminder_sent_at"?: string | null,"sequence"?: number,"slug": string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string,"venue_address"?: string,"venue_name"?: string
                   }
                   Update: {
-                    "created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at"?: string,"forum_id"?: string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"reminder_sent_at"?: string | null,"slug"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"venue_address"?: string,"venue_name"?: string
+                    "cover_image_alt"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at"?: string,"forum_id"?: string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"published_at"?: string | null,"reminder_sent_at"?: string | null,"sequence"?: number,"slug"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"venue_address"?: string,"venue_name"?: string
                   }
                   Relationships: [
                     {
@@ -103,8 +103,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "follow_forum":
+            "cover_forum_id":
+{ Args: { "name": string }; Returns: string
+                           },
+"follow_forum":
 { Args: { "forum_slug": string,"member_source": string }; Returns: boolean
+                           },
+"is_forum_organizer":
+{ Args: { "p_forum_id": string }; Returns: boolean
                            },
 "unfollow_forum":
 { Args: { "forum_slug": string }; Returns: boolean
