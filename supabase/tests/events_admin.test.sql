@@ -4,7 +4,7 @@
 -- arrangor@testforum.test (organizer in testforum).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(69);
 
 -- Rows changed by one statement (a data-modifying CTE cannot run inside results_eq).
 create function pg_temp.affected(p_sql text) returns int
@@ -175,6 +175,22 @@ select throws_ok(
     from public.forums where slug = 'ksuitf'$$,
   'P0001', 'cancel not allowed', 'organizer cannot insert a cancelled meeting'
 );
+
+-- A cancelled meeting (cancelled by the trusted flow, here the superuser) stays cancelled
+reset role;
+update public.events set status = 'cancelled', invitation_sent_at = now() - interval '1 day'
+where slug = 'avlyst-mote';
+set local role authenticated;
+select throws_ok($$update public.events set status = 'published' where slug = 'avlyst-mote'$$,
+  'P0001', 'uncancel not allowed', 'organizer cannot un-cancel to published');
+select throws_ok($$update public.events set status = 'draft' where slug = 'avlyst-mote'$$,
+  'P0001', 'uncancel not allowed', 'organizer cannot hide a cancelled meeting as a draft');
+select lives_ok($$update public.events set title = 'Avlyst møte (ny tittel)' where slug = 'avlyst-mote'$$,
+  'organizer can still edit a cancelled meeting without changing its status');
+reset role;
+select throws_ok($$update public.events set status = 'draft' where slug = 'avlyst-mote'$$,
+  'P0001', 'unpublish not allowed', 'cancelled to draft with invitations is refused for trusted roles too');
+set local role authenticated;
 
 -- Historical meetings
 select lives_ok(

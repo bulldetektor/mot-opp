@@ -107,12 +107,19 @@ begin
     end if;
   end if;
 
+  -- Cancelling is a trusted flow with notifications: clients cannot undo it either,
+  -- neither back to published nor hidden as a draft.
+  if current_user in ('authenticated', 'anon') and tg_op = 'UPDATE'
+     and old.status = 'cancelled' and new.status <> 'cancelled' then
+    raise exception 'uncancel not allowed';
+  end if;
+
   if tg_op = 'UPDATE' then
     if new.slug <> old.slug and old.published_at is not null then
       raise exception 'slug is locked';
     end if;
 
-    if old.status = 'published' and new.status = 'draft'
+    if old.status in ('published', 'cancelled') and new.status = 'draft'
        and (old.invitation_sent_at is not null or old.is_historical) then
       raise exception 'unpublish not allowed';
     end if;
