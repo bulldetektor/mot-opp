@@ -7,7 +7,7 @@
 
 <EditEventPage
 	forum={data.forum}
-	mode="event"
+	mode={data.past ? 'past' : 'event'}
 	event={null}
 	values={form?.values ?? data.values}
 	errors={form?.errors ?? {}}

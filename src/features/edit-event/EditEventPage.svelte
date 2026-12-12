@@ -57,6 +57,9 @@
 			Møter i {forum.name}
 		</a>
 		<h1 class="font-title text-3xl font-bold">{heading}</h1>
+		{#if !event && mode === 'past'}
+			<p>Møtet publiseres med en gang og sender ingen e-post.</p>
+		{/if}
 		{#if event}
 			<p>
 				<span class="rounded-card border border-line px-2 py-0.5 text-xs font-semibold">
@@ -75,7 +78,7 @@
 				</button>
 				{@render actions?.()}
 			{:else}
-				<button type="submit" class={primary}>Lagre utkast</button>
+				<button type="submit" class={primary}>{mode === 'past' ? 'Lagre' : 'Lagre utkast'}</button>
 			{/if}
 		</EventForm>
 	{/key}

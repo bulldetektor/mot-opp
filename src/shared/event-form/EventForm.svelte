@@ -201,7 +201,9 @@
 
 	{#if showAttendance}
 		<div class="space-y-2">
-			<label for="attendee_count" class="block font-semibold">Faktisk oppmøte</label>
+			<label for="attendee_count" class="block font-semibold">
+				{mode === 'past' ? 'Antall deltakere' : 'Faktisk oppmøte'}
+			</label>
 			<p id="attendee_count-hint" class="text-sm text-muted">
 				{mode === 'past' ? 'Hvor mange kom.' : 'Valgfritt: hvor mange som kom.'}
 			</p>
@@ -212,6 +214,7 @@
 				min="0"
 				step="1"
 				inputmode="numeric"
+				required={mode === 'past'}
 				value={values.attendee_count}
 				aria-invalid={invalid('attendeeCount')}
 				aria-describedby={describedBy('attendeeCount', 'attendee_count', 'attendee_count-hint')}
