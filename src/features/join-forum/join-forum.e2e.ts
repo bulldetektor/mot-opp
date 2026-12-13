@@ -13,6 +13,36 @@ import { turnstileReady } from '#shared/testing/turnstile.ts';
 
 // Needs the local Supabase stack with seed data (pnpm db:start && pnpm db:env).
 
+// The tests are independent (fresh addresses), so they spread over the workers. The slow
+// one goes first so its 61 s wait overlaps the rest of the run.
+test.describe.configure({ mode: 'parallel' });
+
+test('a known address keeps its name when someone else joins with it', async ({
+	page,
+	request
+}) => {
+	test.setTimeout(150_000);
+	const email = freshAddress('knownjoin');
+	await signIn(page, request, email);
+	await page.getByLabel('Navn').fill('Ola');
+	await page.getByRole('button', { name: 'Lagre' }).click();
+	await expect(page.getByText('Lagret.')).toBeVisible();
+	await page.getByRole('banner').getByRole('button', { name: 'Logg ut' }).click();
+	await expect(page).toHaveURL('/');
+
+	// Auth sends one e-mail per address per 60 s.
+	await page.waitForTimeout(61_000);
+	await submitJoin(page, 'ksuitf', 'KSU IT-Forum', email, 'Noen Andre');
+
+	await open(page, pathOf(await magicLink(request, email)));
+	await page.getByRole('main').getByRole('button', { name: 'Bekreft' }).click();
+	await expect(page).toHaveURL('/ksuitf/join/confirmed');
+	await expect(page.getByText('Navnet ditt er Ola.')).toBeVisible();
+
+	await open(page, '/me');
+	await expect(page.getByLabel('Navn')).toHaveValue('Ola');
+});
+
 test('the join page shows the form with consent text naming the forum', async ({ page }) => {
 	await open(page, '/ksuitf/join?source=qr');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bli med i KSU IT-Forum');
@@ -141,32 +171,6 @@ test('one press confirms, signs in and subscribes; other forums can be followed'
 
 	await open(page, '/me');
 	await expect(page.getByLabel('Navn')).toHaveValue('Kari Ny');
-});
-
-test('a known address keeps its name when someone else joins with it', async ({
-	page,
-	request
-}) => {
-	test.setTimeout(150_000);
-	const email = freshAddress('knownjoin');
-	await signIn(page, request, email);
-	await page.getByLabel('Navn').fill('Ola');
-	await page.getByRole('button', { name: 'Lagre' }).click();
-	await expect(page.getByText('Lagret.')).toBeVisible();
-	await page.getByRole('banner').getByRole('button', { name: 'Logg ut' }).click();
-	await expect(page).toHaveURL('/');
-
-	// Auth sends one e-mail per address per 60 s.
-	await page.waitForTimeout(61_000);
-	await submitJoin(page, 'ksuitf', 'KSU IT-Forum', email, 'Noen Andre');
-
-	await open(page, pathOf(await magicLink(request, email)));
-	await page.getByRole('main').getByRole('button', { name: 'Bekreft' }).click();
-	await expect(page).toHaveURL('/ksuitf/join/confirmed');
-	await expect(page.getByText('Navnet ditt er Ola.')).toBeVisible();
-
-	await open(page, '/me');
-	await expect(page.getByLabel('Navn')).toHaveValue('Ola');
 });
 
 test('a link edited to an inactive forum just signs in', async ({ page, request }) => {
