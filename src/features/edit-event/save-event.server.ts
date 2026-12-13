@@ -1,4 +1,5 @@
 import { eventDbError } from '#shared/event-form/db-errors.ts';
+import { pickSlug } from '#shared/event-form/pick-slug.server.ts';
 import { eventColumns } from '#shared/event-form/event-columns.ts';
 import { removeCover, storeCover } from '#shared/event-form/store-cover.server.ts';
 import type { CoverUpload, EventFormErrors, EventInput } from '#shared/event-form/types.ts';
@@ -26,20 +27,25 @@ export async function createEvent(
 	input: EventInput,
 	cover: CoverUpload | null
 ): Promise<{ ok: true; id: string } | { ok: false; errors: EventFormErrors }> {
+	const firstSlug = await pickSlug(db, forumId, input.title);
 	const id = crypto.randomUUID();
 	const coverPath = cover
 		? await storeCover(db, forumId, id, cover.file, cover.ext, cover.contentType)
 		: null;
 
-	const { error } = await db.from('events').insert({
-		id,
-		forum_id: forumId,
-		slug: input.slug,
-		...eventColumns(input),
-		status: 'draft',
-		cover_image_path: coverPath,
-		cover_image_alt: coverPath ? input.coverAlt : null
-	});
+	const insert = (slug: string) =>
+		db.from('events').insert({
+			id,
+			forum_id: forumId,
+			slug,
+			...eventColumns(input),
+			status: 'draft',
+			cover_image_path: coverPath,
+			cover_image_alt: coverPath ? input.coverAlt : null
+		});
+	let { error } = await insert(firstSlug);
+	// Someone may take the address between picking and inserting: pick again once.
+	if (error?.code === '23505') ({ error } = await insert(await pickSlug(db, forumId, input.title)));
 	if (error) {
 		if (coverPath) await removeCover(db, coverPath);
 		return refused(error);
@@ -50,7 +56,7 @@ export async function createEvent(
 /**
  * Saves the edit form. A new cover is uploaded first and the old object removed only
  * after the row points at the new one; «Fjern bildet» clears the columns, then removes
- * the object. The slug is sent only when it changed (the trigger locks it once published).
+ * the object.
  */
 export async function updateEvent(
 	db: Db,
@@ -59,12 +65,15 @@ export async function updateEvent(
 	input: EventInput,
 	cover: CoverUpload | null
 ): Promise<{ ok: true } | { ok: false; errors: EventFormErrors }> {
+	// The address follows the title only until the meeting is published. Picked before the
+	// upload so a failing read cannot leave a cover behind.
+	const retitled = current.publishedAt === null && input.title !== current.title;
+	const firstSlug = retitled ? await pickSlug(db, forumId, input.title, current.id) : null;
 	const newPath = cover
 		? await storeCover(db, forumId, current.id, cover.file, cover.ext, cover.contentType)
 		: null;
 
 	const patch: TablesUpdate<'events'> = eventColumns(input);
-	if (input.slug !== current.slug) patch.slug = input.slug;
 	if (newPath) {
 		patch.cover_image_path = newPath;
 		patch.cover_image_alt = input.coverAlt;
@@ -75,13 +84,21 @@ export async function updateEvent(
 		patch.cover_image_alt = input.coverAlt;
 	}
 
-	const { data, error } = await db
-		.from('events')
-		.update(patch)
-		.eq('id', current.id)
-		.eq('forum_id', forumId)
-		.select('id');
-	if (error || data.length === 0) {
+	if (firstSlug) patch.slug = firstSlug;
+
+	const save = () =>
+		db
+			.from('events')
+			.update({ ...patch })
+			.eq('id', current.id)
+			.eq('forum_id', forumId)
+			.select('id');
+	let { data, error } = await save();
+	if (retitled && error?.code === '23505') {
+		patch.slug = await pickSlug(db, forumId, input.title, current.id);
+		({ data, error } = await save());
+	}
+	if (error || !data || data.length === 0) {
 		if (newPath) await removeCover(db, newPath);
 		if (error) return refused(error);
 		// Guarded and loaded a moment ago: the meeting is gone or RLS refused.

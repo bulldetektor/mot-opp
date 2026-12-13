@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "events": {
                   Row: {
-                    "cover_image_alt": string | null,"cover_image_path": string | null,"created_at": string,"description_json": NonNullable<Json>,"ends_at": string,"forum_id": string,"id": string,"invitation_sent_at": string | null,"is_historical": boolean,"manual_attendee_count": number | null,"map_url": string | null,"published_at": string | null,"reminder_sent_at": string | null,"sequence": number,"slug": string,"starts_at": string,"status": string,"title": string,"updated_at": string,"venue_address": string,"venue_name": string
+                    "cover_image_alt": string | null,"cover_image_path": string | null,"created_at": string,"description_json": NonNullable<Json>,"directions": string,"ends_at": string,"forum_id": string,"id": string,"invitation_sent_at": string | null,"is_historical": boolean,"manual_attendee_count": number | null,"map_url": string | null,"published_at": string | null,"reminder_sent_at": string | null,"sequence": number,"slug": string,"starts_at": string,"status": string,"title": string,"updated_at": string,"venue_address": string,"venue_city": string,"venue_name": string,"venue_postal_code": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_image_alt"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at": string,"forum_id": string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"published_at"?: string | null,"reminder_sent_at"?: string | null,"sequence"?: number,"slug": string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string,"venue_address"?: string,"venue_name"?: string
+                    "cover_image_alt"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"description_json"?: NonNullable<Json>,"directions"?: string,"ends_at": string,"forum_id": string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"published_at"?: string | null,"reminder_sent_at"?: string | null,"sequence"?: number,"slug": string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string,"venue_address"?: string,"venue_city"?: string,"venue_name"?: string,"venue_postal_code"?: string
                   }
                   Update: {
-                    "cover_image_alt"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"description_json"?: NonNullable<Json>,"ends_at"?: string,"forum_id"?: string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"published_at"?: string | null,"reminder_sent_at"?: string | null,"sequence"?: number,"slug"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"venue_address"?: string,"venue_name"?: string
+                    "cover_image_alt"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"description_json"?: NonNullable<Json>,"directions"?: string,"ends_at"?: string,"forum_id"?: string,"id"?: string,"invitation_sent_at"?: string | null,"is_historical"?: boolean,"manual_attendee_count"?: number | null,"map_url"?: string | null,"published_at"?: string | null,"reminder_sent_at"?: string | null,"sequence"?: number,"slug"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string,"venue_address"?: string,"venue_city"?: string,"venue_name"?: string,"venue_postal_code"?: string
                   }
                   Relationships: [
                     {
@@ -114,6 +114,9 @@ isOneToOne: false
                            },
 "unfollow_forum":
 { Args: { "forum_slug": string }; Returns: boolean
+                           },
+"venue_address_parts":
+{ Args: { "addr": string }; Returns: Record<string, unknown>
                            }
           }
           Enums: {

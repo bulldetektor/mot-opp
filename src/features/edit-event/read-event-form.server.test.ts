@@ -8,9 +8,9 @@ function form(extra: Record<string, string | File> = {}) {
 	const data = new FormData();
 	const fields: Record<string, string | File> = {
 		title: 'Julemøte',
-		slug: 'julemote',
-		starts_at: '2027-01-14T18:00',
-		ends_at: '2027-01-14T20:00',
+		date: '2027-01-14',
+		start_time: '18:00',
+		duration: '120',
 		description: '',
 		...extra
 	};
@@ -23,9 +23,11 @@ describe('readEventForm', () => {
 		const result = await readEventForm(form(), { mode: 'event', now, hasCover: false });
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
-		expect(result.input.slug).toBe('julemote');
+		expect(result.input.startsAt).toBe('2027-01-14T17:00:00.000Z');
 		expect(result.cover).toBeNull();
-		expect(result.values.starts_at).toBe('2027-01-14T18:00');
+		expect(result.values.date).toBe('2027-01-14');
+		expect(result.values.start_time).toBe('18:00');
+		expect(result.values.duration).toBe('120');
 		expect(result.values.venue_name).toBe('');
 	});
 
@@ -54,11 +56,11 @@ describe('readEventForm', () => {
 	});
 
 	it('returns validation errors from the form', async () => {
-		const result = await readEventForm(form({ ends_at: '2027-01-14T17:00' }), {
+		const result = await readEventForm(form({ duration: '' }), {
 			mode: 'event',
 			now,
 			hasCover: false
 		});
-		expect(result).toMatchObject({ ok: false, errors: { endsAt: 'Slutt må være etter start.' } });
+		expect(result).toMatchObject({ ok: false, errors: { duration: 'Velg varighet.' } });
 	});
 });

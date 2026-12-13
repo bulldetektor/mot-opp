@@ -10,11 +10,14 @@ import type {
 
 const VALUE_KEYS: (keyof EventFormValues)[] = [
 	'title',
-	'slug',
-	'starts_at',
-	'ends_at',
+	'date',
+	'start_time',
+	'duration',
 	'venue_name',
 	'venue_address',
+	'venue_postal_code',
+	'venue_city',
+	'directions',
 	'map_url',
 	'description',
 	'cover_alt',
@@ -34,7 +37,7 @@ export function postedValues(form: FormData): EventFormValues {
 
 /**
  * Validates the meeting form and the chosen cover image (by its bytes, not its name).
- * `values` is always returned so a later refusal (e.g. a taken slug) can show the
+ * `values` is always returned so a later refusal (e.g. a database error) can show the
  * form again as typed.
  */
 export async function readEventForm(

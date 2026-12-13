@@ -36,12 +36,15 @@
 				<span class="block first-letter:uppercase">{formatWhen(event.startsAt, event.endsAt)}</span>
 			</dd>
 		</div>
-		{#if event.venueName || event.venueAddress}
+		{#if event.venueName || event.venueAddress || event.venuePostalCode || event.venueCity}
 			<div>
 				<dt class="text-sm text-muted">Hvor</dt>
 				<dd>
 					{#if event.venueName}<span class="block">{event.venueName}</span>{/if}
 					{#if event.venueAddress}<span class="block">{event.venueAddress}</span>{/if}
+					{#if event.venuePostalCode || event.venueCity}
+						<span class="block">{`${event.venuePostalCode} ${event.venueCity}`.trim()}</span>
+					{/if}
 					{#if event.mapUrl}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external map link -->
 						<a href={event.mapUrl} rel="noopener noreferrer" class="text-accent underline">
@@ -49,6 +52,12 @@
 						</a>
 					{/if}
 				</dd>
+			</div>
+		{/if}
+		{#if event.directions}
+			<div>
+				<dt class="text-sm text-muted">Slik finner du fram</dt>
+				<dd class="whitespace-pre-line">{event.directions}</dd>
 			</div>
 		{/if}
 		{#if event.attendeeCount !== null}

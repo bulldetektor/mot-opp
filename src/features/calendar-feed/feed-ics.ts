@@ -1,4 +1,5 @@
 import { buildIcs } from '#shared/ics/build-ics.ts';
+import { icsLocation } from '#shared/ics/location.ts';
 import { toPlainText } from '#shared/rich-text/render.ts';
 
 /** The columns this slice reads from public.events. */
@@ -10,6 +11,9 @@ export type FeedRow = {
 	ends_at: string;
 	venue_name: string;
 	venue_address: string;
+	venue_postal_code: string;
+	venue_city: string;
+	directions: string;
 	description_json: unknown;
 	status: string;
 	sequence: number;
@@ -36,9 +40,20 @@ export function feedIcs(
 				title: row.title,
 				startsAt: row.starts_at,
 				endsAt: row.ends_at,
-				location: [row.venue_name, row.venue_address].filter(Boolean).join(', '),
+				location: icsLocation({
+					venueName: row.venue_name,
+					venueAddress: row.venue_address,
+					venuePostalCode: row.venue_postal_code,
+					venueCity: row.venue_city
+				}),
 				url,
-				description: [toPlainText(row.description_json), url].filter(Boolean).join('\n\n'),
+				description: [
+					toPlainText(row.description_json),
+					row.directions && `Slik finner du fram: ${row.directions}`,
+					url
+				]
+					.filter(Boolean)
+					.join('\n\n'),
 				cancelled: row.status === 'cancelled',
 				sequence: row.sequence,
 				lastModified: row.updated_at

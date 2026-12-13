@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { eventDbError } from './db-errors';
 
 describe('eventDbError', () => {
-	it('maps a unique violation to a slug error', () => {
+	it('maps a unique violation to a form error', () => {
 		expect(eventDbError({ code: '23505' })).toEqual({
-			slug: 'Adressen er allerede i bruk i dette forumet.'
+			form: 'Nettadressen er allerede i bruk i dette forumet.'
 		});
 	});
 
 	it('maps the trigger messages', () => {
 		expect(eventDbError({ code: 'P0001', message: 'slug is locked' })).toEqual({
-			slug: 'Adressen kan ikke endres etter at møtet er publisert.'
+			form: 'Nettadressen kan ikke endres etter at møtet er publisert.'
 		});
 		expect(eventDbError({ message: 'unpublish not allowed' })).toEqual({
 			form: 'Dette møtet kan ikke gjøres om til utkast.'

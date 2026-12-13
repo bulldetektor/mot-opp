@@ -8,11 +8,14 @@ const EMPTY_DOC = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph' }]
 export function emptyFormValues(): EventFormValues {
 	return {
 		title: '',
-		slug: '',
-		starts_at: '',
-		ends_at: '',
+		date: '',
+		start_time: '',
+		duration: '',
 		venue_name: '',
 		venue_address: '',
+		venue_postal_code: '',
+		venue_city: '',
+		directions: '',
 		map_url: '',
 		description: EMPTY_DOC,
 		cover_alt: '',
@@ -21,15 +24,19 @@ export function emptyFormValues(): EventFormValues {
 	};
 }
 
-/** The form filled from a stored meeting, times in Oslo local time. */
+/** The form filled from a stored meeting: date and start in Oslo local time, length in minutes. */
 export function formValuesOf(event: AdminEvent): EventFormValues {
+	const local = isoToOsloLocal(event.startsAt);
 	return {
 		title: event.title,
-		slug: event.slug,
-		starts_at: isoToOsloLocal(event.startsAt),
-		ends_at: isoToOsloLocal(event.endsAt),
+		date: local.slice(0, 10),
+		start_time: local.slice(11),
+		duration: String(Math.round((Date.parse(event.endsAt) - Date.parse(event.startsAt)) / 60000)),
 		venue_name: event.venueName,
 		venue_address: event.venueAddress,
+		venue_postal_code: event.venuePostalCode,
+		venue_city: event.venueCity,
+		directions: event.directions,
 		map_url: event.mapUrl ?? '',
 		description: JSON.stringify(event.description),
 		cover_alt: event.coverAlt,

@@ -11,15 +11,16 @@ on conflict (slug) do nothing;
 
 -- Meetings, with dates relative to now() so tests never go stale.
 insert into public.events (
-  forum_id, slug, title, starts_at, ends_at, venue_name, venue_address, map_url,
+  forum_id, slug, title, starts_at, ends_at, venue_name, venue_address, venue_postal_code, venue_city, directions, map_url,
   description_json, status, is_historical, manual_attendee_count
 )
-select f.id, e.slug, e.title, e.starts_at, e.starts_at + e.duration, e.venue_name, e.venue_address,
+select f.id, e.slug, e.title, e.starts_at, e.starts_at + e.duration, e.venue_name, e.venue_address, e.venue_postal_code, e.venue_city, e.directions,
   e.map_url, e.description_json::jsonb, e.status, e.is_historical, e.manual_attendee_count
 from (values
   ('ksuitf', 'julemote', 'Julemøte med lynforedrag',
     date_trunc('day', now()) + interval '14 days 17 hours', interval '2 hours 30 minutes',
-    'Kristiansund bibliotek', 'Kaibakken 1, 6509 Kristiansund',
+    'Kristiansund bibliotek', 'Kaibakken 1', '6509', 'Kristiansund',
+    'Inngang fra Kaibakken. Møterommet er i 2. etasje.',
     'https://www.openstreetmap.org/?mlat=63.11&mlon=7.73',
     '{"type":"doc","content":[
       {"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Program"}]},
@@ -32,25 +33,25 @@ from (values
     'published', false, null::int),
   ('ksuitf', 'var-2026', 'Vårmøte 2026',
     date_trunc('day', now()) - interval '200 days' + interval '16 hours', interval '2 hours',
-    'Campus Kristiansund', '', null,
+    'Campus Kristiansund', '', '', '', '', null,
     '{"type":"doc","content":[]}', 'published', true, 42),
   ('ksuitf', 'avlyst-mote', 'Avlyst møte',
     date_trunc('day', now()) + interval '30 days 17 hours', interval '2 hours',
-    'Kristiansund bibliotek', '', null,
+    'Kristiansund bibliotek', '', '', '', '', null,
     '{"type":"doc","content":[]}', 'cancelled', false, null),
   ('ksuitf', 'utkast', 'Hemmelig utkast',
     date_trunc('day', now()) + interval '20 days 17 hours', interval '2 hours',
-    '', '', null,
+    '', '', '', '', '', null,
     '{"type":"doc","content":[]}', 'draft', false, null),
   ('testforum', 'julemote', 'Testforumets julemøte',
     date_trunc('day', now()) + interval '10 days 17 hours', interval '2 hours',
-    'Testlokalet', '', null,
+    'Testlokalet', '', '', '', '', null,
     '{"type":"doc","content":[]}', 'published', false, null),
   ('arkivert', 'gammelt', 'Møte i arkivert forum',
     date_trunc('day', now()) + interval '5 days 17 hours', interval '2 hours',
-    '', '', null,
+    '', '', '', '', '', null,
     '{"type":"doc","content":[]}', 'published', false, null)
-) as e(forum_slug, slug, title, starts_at, duration, venue_name, venue_address, map_url,
+) as e(forum_slug, slug, title, starts_at, duration, venue_name, venue_address, venue_postal_code, venue_city, directions, map_url,
        description_json, status, is_historical, manual_attendee_count)
 join public.forums f on f.slug = e.forum_slug
 on conflict (forum_id, slug) do nothing;
