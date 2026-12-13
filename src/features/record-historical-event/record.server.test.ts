@@ -67,9 +67,11 @@ describe('createHistoricalEvent', () => {
 
 	it('retries once with a fresh address on a unique violation', async () => {
 		let inserts = 0;
+		let selects = 0;
 		const { db, queries } = fakeDb({
 			query: (call) => {
-				if (uses(call, 'select')) return { data: [], error: null };
+				if (uses(call, 'select'))
+					return { data: ++selects === 1 ? [] : [{ slug: 'arsmotet-2024' }], error: null };
 				return ++inserts === 1
 					? { data: null, error: { code: '23505', message: 'duplicate key' } }
 					: { data: null, error: null };
@@ -77,7 +79,10 @@ describe('createHistoricalEvent', () => {
 		});
 		const result = await createHistoricalEvent(db, forumId, input, null);
 		expect(result.ok).toBe(true);
-		expect(queries.filter((q) => uses(q, 'insert'))).toHaveLength(2);
+		const slugs = queries
+			.filter((q) => uses(q, 'insert'))
+			.map((q) => (argsOf(q, 'insert')?.[0] as { slug: string }).slug);
+		expect(slugs).toEqual(['arsmotet-2024', 'arsmotet-2024-2']);
 	});
 
 	it('throws on an unexpected database error', async () => {

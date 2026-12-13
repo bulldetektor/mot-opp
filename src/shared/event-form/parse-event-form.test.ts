@@ -131,11 +131,11 @@ describe('parseEventForm (event)', () => {
 		}
 	});
 
-	it('limits the duration to 7 days without throwing', () => {
-		for (const big of ['10081', '99999999999999999999']) {
+	it('limits the duration to 366 days without throwing', () => {
+		for (const big of ['527041', '99999999999999999999']) {
 			expect(errorsOf({ duration: big }).duration).toBe('Velg varighet.');
 		}
-		const max = parseEventForm(form({ duration: '10080' }), {
+		const max = parseEventForm(form({ duration: '527040' }), {
 			mode: 'event',
 			now: NOW,
 			hasCover: false
@@ -191,6 +191,16 @@ describe('parseEventForm (event)', () => {
 			hasCover: false
 		});
 		expect(ok.ok && ok.input.directions).toBe('a'.repeat(1000));
+	});
+
+	it('normalizes CRLF line breaks in the directions before counting and storing', () => {
+		const opts = { mode: 'event', now: NOW, hasCover: false } as const;
+		const stored = parseEventForm(form({ directions: 'a\r\nb' }), opts);
+		expect(stored.ok && stored.input.directions).toBe('a\nb');
+		// 999 characters once normalized, 1048 if every break counted two.
+		const long = Array.from({ length: 50 }, () => 'a'.repeat(19)).join('\r\n');
+		const ok = parseEventForm(form({ directions: long }), opts);
+		expect(ok.ok && ok.input.directions.length).toBe(999);
 	});
 
 	it('only accepts http(s) map links', () => {

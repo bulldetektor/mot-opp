@@ -30,10 +30,21 @@ test.describe('publishing', () => {
 	});
 
 	test('publishes a draft: listed, with cover and description, ics SEQUENCE:0', async () => {
-		await open(page, '/admin/e2e-admin/events/new');
-		await page.getByLabel('Tittel').fill(title);
-		await fillWhen(page, { date: dateIn(50), start: '18:00' });
-		await page.getByLabel('Lokasjon').fill('Testlokalet');
+		// Keep the postal code lookup off the network; the town is typed in below.
+		await page.route('https://ws.geonorge.no/**', (route) => route.abort());
+		try {
+			await open(page, '/admin/e2e-admin/events/new');
+			await page.getByLabel('Tittel').fill(title);
+			await fillWhen(page, { date: dateIn(50), start: '18:00' });
+			await page.getByLabel('Lokasjon').fill('Testlokalet');
+			await page.getByLabel('Postnummer').fill('6517');
+			await page.getByLabel('Poststed').fill('Kristiansund');
+			await page
+				.getByLabel('Slik finner du fram')
+				.fill('Ta første til venstre.\nInngang bak huset.');
+		} finally {
+			await page.unroute('https://ws.geonorge.no/**');
+		}
 		const editor = page.getByRole('textbox', { name: 'Beskrivelse', exact: true });
 		await editor.click();
 		await page.keyboard.type('Beskrivelse av publiseringsmøtet');
@@ -67,6 +78,9 @@ test.describe('publishing', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
 		await expect(page.getByText('Beskrivelse av publiseringsmøtet')).toBeVisible();
 		await expect(page.getByAltText('Et blått bilde')).toBeVisible();
+		await expect(page.getByText('6517 Kristiansund')).toBeVisible();
+		await expect(page.getByText('Ta første til venstre.')).toBeVisible();
+		await expect(page.getByText('Inngang bak huset.')).toBeVisible();
 
 		const ics = await page.request.get(icsUrl);
 		expect(ics.status()).toBe(200);

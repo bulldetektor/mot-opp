@@ -65,6 +65,10 @@ export async function updateEvent(
 	input: EventInput,
 	cover: CoverUpload | null
 ): Promise<{ ok: true } | { ok: false; errors: EventFormErrors }> {
+	// The address follows the title only until the meeting is published. Picked before the
+	// upload so a failing read cannot leave a cover behind.
+	const retitled = current.publishedAt === null && input.title !== current.title;
+	const firstSlug = retitled ? await pickSlug(db, forumId, input.title, current.id) : null;
 	const newPath = cover
 		? await storeCover(db, forumId, current.id, cover.file, cover.ext, cover.contentType)
 		: null;
@@ -80,12 +84,15 @@ export async function updateEvent(
 		patch.cover_image_alt = input.coverAlt;
 	}
 
-	// The address follows the title only until the meeting is published.
-	const retitled = current.publishedAt === null && input.title !== current.title;
-	if (retitled) patch.slug = await pickSlug(db, forumId, input.title, current.id);
+	if (firstSlug) patch.slug = firstSlug;
 
 	const save = () =>
-		db.from('events').update(patch).eq('id', current.id).eq('forum_id', forumId).select('id');
+		db
+			.from('events')
+			.update({ ...patch })
+			.eq('id', current.id)
+			.eq('forum_id', forumId)
+			.select('id');
 	let { data, error } = await save();
 	if (retitled && error?.code === '23505') {
 		patch.slug = await pickSlug(db, forumId, input.title, current.id);

@@ -6,8 +6,8 @@ import type { EventFormErrors, EventFormMode, EventFormValues, EventInput } from
 const MAX_ATTENDEE_COUNT = 100000;
 const MAX_DIRECTIONS_LENGTH = 1000;
 const MINUTE_MS = 60 * 1000;
-/** Longest meeting we accept: 7 days. Keeps the end instant a valid date. */
-const MAX_DURATION_MINUTES = 7 * 24 * 60;
+/** Longest meeting we accept: 366 days. Keeps the end instant a valid date. */
+const MAX_DURATION_MINUTES = 366 * 24 * 60;
 
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
@@ -67,7 +67,8 @@ export function parseEventForm(
 	if (!/^(\d{4})?$/.test(venuePostalCode))
 		errors.venuePostalCode = 'Postnummeret må ha fire siffer.';
 
-	const directions = values.directions.trim();
+	// Multipart posts send line breaks as CRLF; the textarea's maxlength counts one per break.
+	const directions = values.directions.replace(/\r\n?/g, '\n').trim();
 	if (directions.length > MAX_DIRECTIONS_LENGTH)
 		errors.directions = 'Teksten kan ha høyst 1000 tegn.';
 

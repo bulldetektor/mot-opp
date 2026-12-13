@@ -115,15 +115,20 @@ describe('createEvent', () => {
 
 	it('retries once with a fresh address when the first insert hits a unique violation', async () => {
 		let inserts = 0;
+		let selects = 0;
 		const { db, queries } = fakeDb({
 			query: (call) => {
-				if (uses(call, 'select')) return { data: [], error: null };
+				if (uses(call, 'select'))
+					return { data: ++selects === 1 ? [] : [{ slug: 'julemote' }], error: null };
 				return ++inserts === 1 ? uniqueViolation : { data: null, error: null };
 			}
 		});
 		const result = await createEvent(db, forumId, input, null);
 		expect(result.ok).toBe(true);
-		expect(queries.filter((q) => uses(q, 'insert'))).toHaveLength(2);
+		const slugs = queries
+			.filter((q) => uses(q, 'insert'))
+			.map((q) => (argsOf(q, 'insert')?.[0] as { slug: string }).slug);
+		expect(slugs).toEqual(['julemote', 'julemote-2']);
 		expect(queries.filter((q) => uses(q, 'select'))).toHaveLength(2);
 	});
 
@@ -201,9 +206,11 @@ describe('updateEvent', () => {
 
 	it('retries a retitled draft once on a unique violation', async () => {
 		let updates = 0;
+		let selects = 0;
 		const { db, queries } = fakeDb({
 			query: (call) => {
-				if (!uses(call, 'update')) return { data: [], error: null };
+				if (!uses(call, 'update'))
+					return { data: ++selects === 1 ? [] : [{ slug: 'nyttarsmote' }], error: null };
 				return ++updates === 1 ? uniqueViolation : updated;
 			}
 		});
@@ -215,7 +222,28 @@ describe('updateEvent', () => {
 			null
 		);
 		expect(result).toEqual({ ok: true });
-		expect(queries.filter((q) => uses(q, 'update'))).toHaveLength(2);
+		const slugs = queries
+			.filter((q) => uses(q, 'update'))
+			.map((q) => (argsOf(q, 'update')?.[0] as { slug: string }).slug);
+		expect(slugs).toEqual(['nyttarsmote', 'nyttarsmote-2']);
+	});
+
+	it('uploads no cover when reading the addresses fails', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { db, storage } = fakeDb({
+			query: (call) =>
+				uses(call, 'update') ? updated : { data: null, error: { code: 'X', message: 'down' } }
+		});
+		await expect(
+			updateEvent(
+				db,
+				forumId,
+				current,
+				{ ...input, title: 'Nyttårsmøte', coverAlt: 'Salen' },
+				cover
+			)
+		).rejects.toThrow('Could not pick web address');
+		expect(storage).toEqual([]);
 	});
 
 	it('never sends fields organizers must not write', async () => {
