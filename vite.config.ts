@@ -31,7 +31,17 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/shared/dev-server.test.ts']
+				}
+			},
+			// Starts a real dev server (slow); run with `pnpm test:dev-server`. CI runs it only
+			// when the Vite config or the dependencies change.
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'dev-server',
+					environment: 'node',
+					include: ['src/shared/dev-server.test.ts']
 				}
 			}
 		]

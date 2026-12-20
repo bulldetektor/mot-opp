@@ -49,6 +49,7 @@ pnpm dev
 | `pnpm lint`                  | Prettier check + ESLint (including slice boundaries)    |
 | `pnpm check`                 | Type check (svelte-check)                               |
 | `pnpm test`                  | Unit tests (Vitest)                                     |
+| `pnpm test:dev-server`       | Starts the dev server and checks a redirect (slow)      |
 | `pnpm test:e2e`              | End-to-end tests (Playwright, `*.e2e.ts`)               |
 | `pnpm db:start` / `db:stop`  | Start / stop the local Supabase stack                   |
 | `pnpm db:reset`              | Recreate the local DB from migrations + seed            |
