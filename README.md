@@ -44,7 +44,7 @@ pnpm dev
 
 | Command                      | What it does                                            |
 | ---------------------------- | ------------------------------------------------------- |
-| `pnpm dev`                   | Dev server                                              |
+| `pnpm dev`                   | Dev server on :4173 (stop it before `pnpm test:e2e`)    |
 | `pnpm build && pnpm preview` | Production build served by `wrangler dev` on :4173      |
 | `pnpm lint`                  | Prettier check + ESLint (including slice boundaries)    |
 | `pnpm check`                 | Type check (svelte-check)                               |

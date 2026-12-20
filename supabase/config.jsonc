@@ -178,13 +178,11 @@
 		// The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 		// "external_url": "",
 		// A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-		// Only the confirmation page, on the preview (4173, e2e) or dev server (5173). The
+		// Only the confirmation page on :4173, where both `pnpm dev` and `pnpm preview` (e2e)
+		// run: the e-mail link is built from site_url, so the app must be on this port. The
 		// magic-link e-mail sends its one-time token to this URL: keep the list exact (no
 		// wildcard hosts or paths). Glob: "**" also matches the "?next=..." query.
-		"additional_redirect_urls": [
-			"http://localhost:4173/auth/confirm**",
-			"http://localhost:5173/auth/confirm**"
-		],
+		"additional_redirect_urls": ["http://localhost:4173/auth/confirm**"],
 		// How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 		"jwt_expiry": 3600,
 		// JWT issuer URL. If not set, defaults to auth.external_url.
