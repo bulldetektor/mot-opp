@@ -30,17 +30,21 @@ export async function listAdminEvents(
 		.map(toAdminEvent)
 		.map((e) => ({
 			...e,
-			countLabel: attendeeCountLabel(
-				attendeeCount(
-					{
-						manualCount: e.attendeeCount,
-						going: going.get(e.id) ?? 0,
-						cancelled: e.status === 'cancelled',
-						endsAt: e.endsAt
-					},
-					now
-				)
-			)
+			// A draft has no public count yet.
+			countLabel:
+				e.status === 'draft'
+					? null
+					: attendeeCountLabel(
+							attendeeCount(
+								{
+									manualCount: e.attendeeCount,
+									going: going.get(e.id) ?? 0,
+									cancelled: e.status === 'cancelled',
+									endsAt: e.endsAt
+								},
+								now
+							)
+						)
 		}))
 		.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 	return {

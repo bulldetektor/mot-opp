@@ -106,6 +106,25 @@ describe('listAdminEvents', () => {
 		expect(past.find((e) => e.slug === 'med')?.countLabel).toBe('1 påmeldt');
 	});
 
+	it('counts RSVPs for an upcoming published meeting', async () => {
+		const rows = [
+			row('snart', '2027-02-01T17:00:00Z', '2027-02-01T19:00:00Z', { status: 'published' })
+		];
+		const { db } = fakeDb({
+			query: () => ({ data: rows, error: null }),
+			rpc: () => ({ data: [{ event_id: 'id-snart', going: 3 }], error: null })
+		});
+		const { upcoming } = await listAdminEvents(db, 'f1', now);
+		expect(upcoming[0].countLabel).toBe('3 påmeldte');
+	});
+
+	it('shows no count for a draft', async () => {
+		const rows = [row('utkast', '2027-02-01T17:00:00Z', '2027-02-01T19:00:00Z')];
+		const { db } = fakeDb({ query: () => ({ data: rows, error: null }) });
+		const { upcoming } = await listAdminEvents(db, 'f1', now);
+		expect(upcoming[0].countLabel).toBeNull();
+	});
+
 	it('throws when the query fails', async () => {
 		const { db } = fakeDb({ query: () => ({ data: null, error: { code: 'X', message: 'down' } }) });
 		await expect(listAdminEvents(db, 'f1', now)).rejects.toThrow('Could not load meetings');
