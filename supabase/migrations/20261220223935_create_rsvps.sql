@@ -12,6 +12,7 @@ create table public.rsvps (
 
 create unique index rsvps_event_profile_key on public.rsvps (event_id, profile_id)
   where profile_id is not null;
+create index rsvps_event_id_idx on public.rsvps (event_id);
 create index rsvps_profile_id_idx on public.rsvps (profile_id);
 
 alter table public.rsvps enable row level security;
@@ -59,8 +60,10 @@ begin
   end if;
 
   select * into v_event
-  from public.events
-  where id = p_event_id and status <> 'draft';
+  from public.events e
+  where e.id = p_event_id
+    and e.status <> 'draft'
+    and exists (select 1 from public.forums f where f.id = e.forum_id and f.is_active);
 
   if not found then
     return 'not_found';
@@ -116,6 +119,7 @@ as $$
   select r.event_id, count(*)::int
   from public.rsvps r
   join public.events e on e.id = r.event_id
+  join public.forums f on f.id = e.forum_id and f.is_active
   where r.event_id = any (p_event_ids)
     and r.response = 'going'
     and e.status in ('published', 'cancelled')
@@ -141,6 +145,7 @@ as $$
     r.is_anonymous or r.profile_id is null
   from public.rsvps r
   join public.events e on e.id = r.event_id
+  join public.forums f on f.id = e.forum_id and f.is_active
   left join public.profiles p on p.id = r.profile_id
   where r.event_id = p_event_id
     and r.response = 'going'

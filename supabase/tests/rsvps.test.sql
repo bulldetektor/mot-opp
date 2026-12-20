@@ -4,7 +4,7 @@
 -- arrangor@testforum.test (organizer in testforum).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(47);
 
 select has_table('public', 'rsvps', 'rsvps table exists');
 
@@ -31,6 +31,14 @@ from public.forums f,
     ('eeeeeeee-0000-0000-0000-000000000007', 'rsvp-ended', now() - interval '3 hours', now() - interval '1 hour', 'published', false)
   ) as v(id, slug, starts_at, ends_at, status, is_historical)
 where f.slug = 'ksuitf';
+
+-- An upcoming published meeting in an inactive forum, with a going RSVP.
+insert into public.events (id, forum_id, slug, title, starts_at, ends_at, status)
+select 'eeeeeeee-0000-0000-0000-000000000008', id, 'rsvp-inactive', 'rsvp-inactive',
+  now() + interval '5 days', now() + interval '5 days 2 hours', 'published'
+from public.forums where slug = 'arkivert';
+insert into public.rsvps (event_id, profile_id, response)
+values ('eeeeeeee-0000-0000-0000-000000000008', 'cccccccc-0000-0000-0000-000000000003', 'going');
 
 -- Anonymous visitors
 set local role anon;
@@ -113,6 +121,16 @@ select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000005', true, false, null)
 select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000005', false, false, null), 'closed', 'withdrawing from a historical event is closed');
 select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000006', true, false, null), 'closed', 'going to a started event is closed');
 select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000006', false, false, null), 'closed', 'withdrawing from a started event is closed');
+
+-- Inactive forum
+select is(
+  public.rsvp('eeeeeeee-0000-0000-0000-000000000008', true, false, null), 'not_found',
+  'a meeting in an inactive forum is not_found'
+);
+select is(
+  (select count(*)::int from public.event_attendees_public('eeeeeeee-0000-0000-0000-000000000008')), 0,
+  'no public list for a meeting in an inactive forum'
+);
 
 -- Withdrawing
 select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', true, false, null), 'ok', 'A goes to the withdraw event');
@@ -199,6 +217,11 @@ select is(
   (select count(*)::int from public.event_rsvp_counts(array['eeeeeeee-0000-0000-0000-000000000003']::uuid[])),
   0,
   'a draft event has no count even with a going row'
+);
+
+select is(
+  (select count(*)::int from public.event_rsvp_counts(array['eeeeeeee-0000-0000-0000-000000000008']::uuid[])), 0,
+  'a meeting in an inactive forum has no count'
 );
 
 -- Public attendee list
