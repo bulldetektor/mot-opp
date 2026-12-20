@@ -11,7 +11,7 @@ export type EventSummary = {
 	endsAt: string;
 	venueName: string;
 	cancelled: boolean;
-	attendeeCount: number | null;
+	countLabel: string | null;
 };
 
 export type ForumPageData = {

@@ -4,7 +4,7 @@ import { loadEvent } from '#features/view-event/server';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	const event = await loadEvent(locals.db, params.forum, params.event, SUPABASE_URL);
+	const event = await loadEvent(locals.db, params.forum, params.event, SUPABASE_URL, new Date());
 	if (!event) {
 		error(404);
 	}

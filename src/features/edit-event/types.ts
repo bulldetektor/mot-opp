@@ -23,3 +23,6 @@ export type AdminEvent = {
 	coverPath: string | null;
 	coverAlt: string;
 };
+
+/** An admin meeting with the count to show in the overview. */
+export type AdminEventListItem = AdminEvent & { countLabel: string | null };

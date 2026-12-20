@@ -50,7 +50,13 @@ test('forum page lists past meetings with attendee count', async ({ page }) => {
 	await page.goto('/ksuitf');
 	const past = page.getByRole('region', { name: 'Tidligere møter' });
 	await expect(past.getByRole('heading', { level: 3 })).toHaveText(['Vårmøte 2026']);
-	await expect(past.getByText('42 deltakere')).toBeVisible();
+	await expect(past.getByText('Oppmøte: 42')).toBeVisible();
+});
+
+test('forum page shows the RSVP count of a past meeting', async ({ page }) => {
+	await page.goto('/e2e-admin');
+	const past = page.getByRole('region', { name: 'Tidligere møter' });
+	await expect(past.getByRole('link', { name: /Tidligere RSVP-møte/ })).toContainText('1 påmeldt');
 });
 
 test('forum without past meetings says so', async ({ page }) => {

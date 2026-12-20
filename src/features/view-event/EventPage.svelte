@@ -60,10 +60,10 @@
 				<dd class="whitespace-pre-line">{event.directions}</dd>
 			</div>
 		{/if}
-		{#if event.attendeeCount !== null}
+		{#if event.countLabel !== null}
 			<div>
-				<dt class="text-sm text-muted">Oppmøte</dt>
-				<dd>{event.attendeeCount} deltakere</dd>
+				<dt class="text-sm text-muted">Deltakere</dt>
+				<dd>{event.countLabel}</dd>
 			</div>
 		{/if}
 	</dl>

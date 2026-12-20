@@ -1,3 +1,5 @@
+import { attendeeCount, attendeeCountLabel } from '#features/rsvp';
+import { loadGoingCounts } from '#features/rsvp/server';
 import { renderWebHtml, toPlainText } from '#shared/rich-text/render.ts';
 import { coverImageUrl } from '#shared/storage/cover-url.ts';
 import type { Db } from '#shared/supabase/client.ts';
@@ -12,7 +14,8 @@ export async function loadEvent(
 	db: Db,
 	forumSlug: string,
 	eventSlug: string,
-	supabaseUrl: string
+	supabaseUrl: string,
+	now: Date
 ): Promise<EventDetails | null> {
 	const { data, error } = await db
 		.from('events')
@@ -30,6 +33,9 @@ export async function loadEvent(
 	}
 	if (!data) return null;
 
+	const going = (await loadGoingCounts(db, [data.id])).get(data.id) ?? 0;
+	const cancelled = data.status === 'cancelled';
+
 	return {
 		id: data.id,
 		slug: data.slug,
@@ -42,9 +48,14 @@ export async function loadEvent(
 		venueCity: data.venue_city,
 		directions: data.directions,
 		mapUrl: data.map_url,
-		cancelled: data.status === 'cancelled',
-		// RSVP fallback arrives in step 6.
-		attendeeCount: data.manual_attendee_count ?? null,
+		cancelled,
+		historical: data.is_historical,
+		countLabel: attendeeCountLabel(
+			attendeeCount(
+				{ manualCount: data.manual_attendee_count, going, cancelled, endsAt: data.ends_at },
+				now
+			)
+		),
 		cover: data.cover_image_path
 			? { url: coverImageUrl(supabaseUrl, data.cover_image_path), alt: data.cover_image_alt ?? '' }
 			: null,

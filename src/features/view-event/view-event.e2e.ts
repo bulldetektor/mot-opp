@@ -79,7 +79,7 @@ test('cancelled meeting is clearly marked', async ({ page }) => {
 
 test('historical meeting shows the attendee count', async ({ page }) => {
 	await page.goto('/ksuitf/var-2026');
-	await expect(page.getByText('42 deltakere')).toBeVisible();
+	await expect(page.getByText('Oppmøte: 42')).toBeVisible();
 });
 
 test('meeting page has no horizontal scroll on mobile', async ({ page }) => {
