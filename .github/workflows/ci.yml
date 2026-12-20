@@ -44,6 +44,21 @@ jobs:
       - name: Generated database types are up to date
         run: pnpm db:types && git diff --exit-code src/shared/supabase/database.types.ts
       - run: pnpm test
+      # The dev-server test starts a real Vite dev server (~20 s), so it runs only when what
+      # shapes the dev server changes. Anything it can't compare (no base commit) counts as changed.
+      - name: Did the Vite config or the dependencies change?
+        id: dev-server
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" 2>/dev/null || true
+          if git diff --quiet "$BASE_SHA" HEAD -- vite.config.ts package.json pnpm-lock.yaml 2>/dev/null; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.dev-server.outputs.changed == 'true'
+        run: pnpm test:dev-server
       # The browser download is cached per Playwright version; its system packages are not.
       - name: Playwright version
         id: playwright
