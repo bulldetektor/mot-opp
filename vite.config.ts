@@ -15,6 +15,13 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	environments: {
+		// Dev only. The Cloudflare adapter makes the server bundle every dependency and pre-bundle
+		// them, which gave the server a second copy of Kit and of Svelte: Kit no longer
+		// recognised its own redirect() and error() (every redirect became a 500) and
+		// <svelte:head> crashed. Keep both out of the pre-bundle so there is one copy of each.
+		ssr: { optimizeDeps: { exclude: ['@sveltejs/kit', 'svelte'] } }
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
