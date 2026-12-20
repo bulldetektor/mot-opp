@@ -1,9 +1,10 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { formatWhen } from '#shared/format/oslo-time.ts';
 	import type { EventDetails } from './types';
 
-	let { event }: { event: EventDetails } = $props();
+	let { event, rsvp }: { event: EventDetails; rsvp?: Snippet } = $props();
 </script>
 
 <svelte:head>
@@ -67,6 +68,8 @@
 			</div>
 		{/if}
 	</dl>
+
+	{@render rsvp?.()}
 
 	<p>
 		<a
