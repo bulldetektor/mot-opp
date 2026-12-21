@@ -6,7 +6,7 @@ const HEADER = ['Navn', 'E-post', 'Firma', 'Anonym', 'Påmeldt'];
 /** One CSV field: formula starts are defused with `'`, then quoted when needed. */
 function field(value: string | null): string {
 	if (!value) return '';
-	const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+	const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 	return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 

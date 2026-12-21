@@ -46,6 +46,12 @@ describe('attendeesCsv', () => {
 		expect(rows.map((r) => r.split(';')[0])).toEqual(["'=SUM(A1)", "'+1", "'-1", "'@x"]);
 	});
 
+	it('neutralizes a leading tab or carriage return', () => {
+		const csv = attendeesCsv([attendee({ name: '\t=1+1' }), attendee({ name: '\r=1' })]);
+		expect(csv).toContain("\n'\t=1+1;");
+		expect(csv).toContain('\n"\'\r=1";');
+	});
+
 	it('leaves Norwegian letters alone and empties null fields', () => {
 		const rows = lines(
 			attendeesCsv([attendee({ name: 'Ærlig Øystein Ås', email: null, company: null })])
