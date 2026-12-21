@@ -88,6 +88,19 @@
 				Nettadressen lages fra tittelen når møtet publiseres.
 			{/if}
 		</p>
+		{#if event.status !== 'draft'}
+			<p class="text-sm">
+				<a
+					href={resolve('/admin/[forum]/events/[id]/attendees', {
+						forum: forum.slug,
+						id: event.id
+					})}
+					class="font-semibold text-accent underline"
+				>
+					Deltakere
+				</a>
+			</p>
+		{/if}
 	{/if}
 
 	<!-- Remount after a save, so the form shows exactly what was stored. -->

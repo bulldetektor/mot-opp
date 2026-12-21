@@ -39,7 +39,20 @@
 						<span class="rounded-card border border-line px-2 py-0.5 text-xs font-semibold">
 							{STATUS_LABELS[event.status]}
 						</span>
-						<span class="text-sm text-muted" title="Deltakere">{event.countLabel ?? '–'}</span>
+						{#if event.status !== 'draft'}
+							<a
+								href={resolve('/admin/[forum]/events/[id]/attendees', {
+									forum: forum.slug,
+									id: event.id
+								})}
+								class="text-sm text-accent underline"
+								title="Deltakere"
+							>
+								{event.countLabel ?? '–'}
+							</a>
+						{:else}
+							<span class="text-sm text-muted" title="Deltakere">–</span>
+						{/if}
 						<a
 							href={resolve('/admin/[forum]/events/[id]', { forum: forum.slug, id: event.id })}
 							class="font-semibold text-accent underline"
