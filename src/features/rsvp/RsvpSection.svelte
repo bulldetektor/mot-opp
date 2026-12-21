@@ -25,7 +25,7 @@
 	} = $props();
 
 	const shown = $derived(
-		window.open || window.namesVisible || (panel.signedIn && panel.mine !== null)
+		window.open || window.namesVisible || (panel.signedIn && panel.mine !== null) || !!form?.message
 	);
 	const logIn = $derived(`/log-in?next=${encodeURIComponent(eventPath)}`);
 	const primary =

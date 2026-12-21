@@ -4,7 +4,7 @@
 -- arrangor@testforum.test (organizer in testforum).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(57);
 
 select has_table('public', 'rsvps', 'rsvps table exists');
 
@@ -141,6 +141,43 @@ select results_eq(
   'withdrawing keeps the row as not_going'
 );
 select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', false, false, null), 'ok', 'withdrawing again is ok');
+
+-- responded_at: switching anonymity keeps the sign-up time, re-signing up resets it
+select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', true, false, null), 'ok', 'A signs up again');
+reset role;
+update public.rsvps set responded_at = now() - interval '1 day'
+where event_id = 'eeeeeeee-0000-0000-0000-000000000002' and profile_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","role":"authenticated"}';
+select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', true, true, null), 'ok', 'A switches anonymity');
+select ok(
+  (select responded_at < now() - interval '23 hours' from public.rsvps
+   where event_id = 'eeeeeeee-0000-0000-0000-000000000002'),
+  'switching anonymity keeps responded_at'
+);
+select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', false, false, null), 'ok', 'A withdraws');
+select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', true, false, null), 'ok', 'A signs up after withdrawing');
+select ok(
+  (select responded_at > now() - interval '1 minute' from public.rsvps
+   where event_id = 'eeeeeeee-0000-0000-0000-000000000002'),
+  'signing up after withdrawing resets responded_at'
+);
+select is(public.rsvp('eeeeeeee-0000-0000-0000-000000000002', false, false, null), 'ok', 'A withdraws again');
+
+-- Direct writes are not granted to authenticated
+select throws_ok(
+  $$insert into public.rsvps (event_id, profile_id, response)
+    values ('eeeeeeee-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'going')$$,
+  '42501', null, 'authenticated cannot insert into rsvps'
+);
+select throws_ok(
+  $$update public.rsvps set is_anonymous = true$$,
+  '42501', null, 'authenticated cannot update rsvps'
+);
+select throws_ok(
+  $$delete from public.rsvps$$,
+  '42501', null, 'authenticated cannot delete from rsvps'
+);
 
 -- Authenticated as B
 reset role;

@@ -19,7 +19,9 @@
 						{m.title}
 					</a>
 					{#if m.cancelled}
-						<span class="ml-2 rounded bg-red-100 px-2 py-0.5 text-sm font-semibold text-red-800">
+						<span
+							class="ml-2 rounded-card border border-ink px-2 py-0.5 text-xs font-semibold text-ink uppercase"
+						>
 							Avlyst
 						</span>
 					{/if}

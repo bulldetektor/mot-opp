@@ -96,7 +96,7 @@ begin
     do update set
       response = 'going',
       is_anonymous = excluded.is_anonymous,
-      responded_at = now();
+      responded_at = case when public.rsvps.response = 'going' then public.rsvps.responded_at else now() end;
   else
     update public.rsvps
     set response = 'not_going', responded_at = now()

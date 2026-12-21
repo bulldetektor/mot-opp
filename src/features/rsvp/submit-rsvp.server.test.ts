@@ -45,6 +45,19 @@ describe('submitRsvp', () => {
 		expect(await submitRsvp(db, formOf({ event_id: EVENT_ID }))).toEqual({ ok: false, message });
 	});
 
+	it('omits a name of only non-ASCII whitespace (the database defaults it to null)', async () => {
+		const { db, rpcs } = dbAnswering('ok');
+		await submitRsvp(db, formOf({ event_id: EVENT_ID, name: '\u00a0\u00a0' }));
+		expect(rpcs[0]?.args).not.toHaveProperty('p_name', expect.any(String));
+	});
+
+	it('throws on an unknown status', async () => {
+		const { db } = dbAnswering('surprise');
+		await expect(submitRsvp(db, formOf({ event_id: EVENT_ID }))).rejects.toThrow(
+			'Unexpected RSVP status: surprise'
+		);
+	});
+
 	it('flags not_found', async () => {
 		const { db } = dbAnswering('not_found');
 		const result = await submitRsvp(db, formOf({ event_id: EVENT_ID }));

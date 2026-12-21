@@ -13,7 +13,7 @@ const messages: Record<string, string> = {
 async function callRsvp(
 	db: Db,
 	form: FormData,
-	args: { going: true; name: string } | { going: false }
+	args: { going: true; name: string | undefined } | { going: false }
 ): Promise<RsvpResult> {
 	const eventId = formText(form, 'event_id');
 	if (!UUID.test(eventId)) return { ok: false, message: 'Fant ikke møtet.', notFound: true };
@@ -30,12 +30,13 @@ async function callRsvp(
 	if (data === 'ok') return { ok: true };
 	const message = messages[data];
 	if (message) return { ok: false, message };
-	return { ok: false, message: 'Fant ikke møtet.', notFound: true };
+	if (data === 'not_found') return { ok: false, message: 'Fant ikke møtet.', notFound: true };
+	throw new Error(`Unexpected RSVP status: ${data}`);
 }
 
 /** Signs the user up (or changes their anonymity). `name` is only needed while the profile has none. */
 export function submitRsvp(db: Db, form: FormData): Promise<RsvpResult> {
-	return callRsvp(db, form, { going: true, name: formText(form, 'name') });
+	return callRsvp(db, form, { going: true, name: formText(form, 'name').trim() || undefined });
 }
 
 /** Withdraws the user's sign-up. */

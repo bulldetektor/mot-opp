@@ -8,11 +8,12 @@ import { formText } from '#shared/forms/form-text.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	const event = await loadEvent(locals.db, params.forum, params.event, SUPABASE_URL, new Date());
+	const now = new Date();
+	const event = await loadEvent(locals.db, params.forum, params.event, SUPABASE_URL, now);
 	if (!event) {
 		error(404);
 	}
-	const window = rsvpWindow(event, new Date());
+	const window = rsvpWindow(event, now);
 	const userId = locals.user?.id ?? null;
 	// Names and the user's own sign-up are personal: never cache a signed-in response.
 	if (userId) locals.setHeadersOnce({ 'cache-control': 'private, no-store' });

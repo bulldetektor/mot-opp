@@ -48,7 +48,7 @@
 								class="text-sm text-accent underline"
 								title="Deltakere"
 							>
-								{event.countLabel ?? '–'}
+								{event.countLabel ?? '–'}<span class="sr-only"> deltakere for {event.title}</span>
 							</a>
 						{:else}
 							<span class="text-sm text-muted" title="Deltakere">–</span>
