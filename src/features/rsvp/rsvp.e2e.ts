@@ -54,7 +54,7 @@ test('a new user signs up, naming themselves', async ({ page, request }) => {
 test('the user hides their name from others', async ({ browser, baseURL }) => {
 	const { context, page } = await asUser(browser, baseURL);
 	await open(page, MEETING);
-	await page.getByLabel('Vis meg som anonym').check();
+	await page.getByLabel('Vis meg som anonym for andre deltakere', { exact: true }).check();
 	await page.getByRole('button', { name: 'Lagre' }).click();
 	await expect(page.getByText('Ny Deltaker (du, anonym)')).toBeVisible();
 	await expect(page.getByText('3 påmeldte')).toBeVisible();

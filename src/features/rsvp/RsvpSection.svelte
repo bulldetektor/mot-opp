@@ -64,7 +64,7 @@
 						<input type="hidden" name="event_id" value={eventId} />
 						<label class="flex items-center gap-2">
 							<input type="checkbox" name="anonymous" checked={panel.mine.anonymous} />
-							Vis meg som anonym
+							Vis meg som anonym for andre deltakere
 						</label>
 						<button type="submit" class={secondary}>Lagre</button>
 					</form>
@@ -92,7 +92,7 @@
 					{/if}
 					<label class="flex items-center gap-2">
 						<input type="checkbox" name="anonymous" />
-						Vis meg som anonym
+						Vis meg som anonym for andre deltakere
 					</label>
 					<button type="submit" class={primary}>Meld meg på</button>
 				</form>
