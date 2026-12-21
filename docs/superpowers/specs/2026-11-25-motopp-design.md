@@ -78,7 +78,7 @@ Alle tabeller har RLS aktivert.
 
 ### `rsvps`
 
-`id`, `event_id`, `profile_id` (nullable, `ON DELETE SET NULL`), `response` (`going` | `not_going`), `responded_at`. Unik (`event_id`, `profile_id`) `WHERE profile_id IS NOT NULL`.
+`id`, `event_id`, `profile_id` (nullable, `ON DELETE SET NULL`), `response` (`going` | `not_going`), `is_anonymous` (bool, standard false — «vis meg som anonym for andre deltakere»; arrangør ser alltid alle), `responded_at`. Unik (`event_id`, `profile_id`) `WHERE profile_id IS NOT NULL`. Avmelding setter `response = 'not_going'`; raden slettes ikke.
 
 ### `email_log`
 
@@ -86,8 +86,9 @@ Alle tabeller har RLS aktivert.
 
 ### Antall deltakere
 
-- Når `manual_attendee_count` er satt (faktisk oppmøte, registrert av arrangør etter møtestart; påkrevd for historiske møter), vises den.
-- Ellers: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader).
+- Når `manual_attendee_count` er satt (faktisk oppmøte, registrert av arrangør etter møtestart; påkrevd for historiske møter), vises den som «Oppmøte: N».
+- Ellers: `count(rsvps where response = 'going')` (inkluderer anonymiserte rader), vist som «N påmeldte» / «1 påmeldt». «Ingen påmeldte ennå» vises bare før møtet er slutt; etter slutt med 0 påmeldte vises ingenting. Avlyste møter viser ingen antall.
+- Navn: før møtet er slutt ser innloggede brukere hvem som kommer (anonyme telles, men navngis ikke); etter slutt vises bare antallet. Arrangør ser alltid hele listen.
 
 ## 5. Signerte lenker
 
@@ -108,7 +109,7 @@ URL-er (stier og query-parametre) er alltid på engelsk; teksten på sidene er p
 - `/` — portal: kommende møter på tvers av forum (merket med forumets aksentfarge), forumliste.
 - `/[forum]` — forumside: beskrivelse, kommende og tidligere møter (med deltakerantall), påmeldingsboks.
 - `/[forum]/join` — delbar påmeldingsside; leser `?source=` til `source`.
-- `/[forum]/[event]` — møteside: beskrivelse, tid/sted, `.ics`-nedlasting, påmelding.
+- `/[forum]/[event]` — møteside: beskrivelse, tid/sted, `.ics`-nedlasting, påmelding. Innloggede brukere ser navn på påmeldte før møtet er slutt; påmeldingen stenger ved møtestart.
 - `/[forum]/calendar.ics` — abonnerbar kalender.
 - `/privacy` — personvernerklæring.
 
