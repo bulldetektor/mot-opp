@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ForumSwitches } from '#features/follow-forum';
 	import { ProfilePage } from '#features/edit-profile';
+	import { MyRsvps } from '#features/my-rsvps';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -18,3 +19,5 @@
 	<h2 class="font-title text-xl font-bold">Forum</h2>
 	<ForumSwitches forums={data.forums} />
 </section>
+
+<MyRsvps upcoming={data.myRsvps.upcoming} past={data.myRsvps.past} />
