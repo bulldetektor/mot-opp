@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import AttendeeNames from './AttendeeNames.svelte';
+	import { ownRsvpLabel } from './rsvp-window';
 	import type { RsvpPanel } from './types';
 
 	let {
@@ -58,7 +59,7 @@
 			{/if}
 		{:else}
 			{#if panel.mine}
-				<p class="font-semibold" role="status">Du er påmeldt</p>
+				<p class="font-semibold" role="status">{ownRsvpLabel(window)}</p>
 				{#if window.open}
 					<form method="POST" action="?/rsvp" use:enhance class="space-y-3">
 						<input type="hidden" name="event_id" value={eventId} />

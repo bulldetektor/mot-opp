@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rsvpWindow } from './rsvp-window';
+import { ownRsvpLabel, rsvpWindow } from './rsvp-window';
 
 const now = new Date('2026-06-01T12:00:00Z');
 const event = {
@@ -28,5 +28,16 @@ describe('rsvpWindow', () => {
 		const closed = { open: false, namesVisible: false };
 		expect(rsvpWindow({ ...event, cancelled: true }, now)).toEqual(closed);
 		expect(rsvpWindow({ ...event, historical: true }, now)).toEqual(closed);
+	});
+});
+
+describe('ownRsvpLabel', () => {
+	it('is present tense until the meeting is over', () => {
+		expect(ownRsvpLabel({ open: true, namesVisible: true })).toBe('Du er påmeldt');
+		expect(ownRsvpLabel({ open: false, namesVisible: true })).toBe('Du er påmeldt');
+	});
+
+	it('is past tense once the meeting has ended or is cancelled', () => {
+		expect(ownRsvpLabel({ open: false, namesVisible: false })).toBe('Du var påmeldt');
 	});
 });
