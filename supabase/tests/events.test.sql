@@ -12,7 +12,7 @@ set local role anon;
 select results_eq(
   $$select f.slug || '/' || e.slug from public.events e
     join public.forums f on f.id = e.forum_id order by 1$$,
-  array['ksuitf/avlyst-mote', 'ksuitf/julemote', 'ksuitf/var-2026', 'testforum/julemote'],
+  array['e2e-admin/rsvp-me', 'e2e-admin/rsvp-mote', 'e2e-admin/rsvp-tidligere', 'ksuitf/avlyst-mote', 'ksuitf/julemote', 'ksuitf/var-2026', 'testforum/julemote'],
   'anon sees published and cancelled meetings of active forums only'
 );
 select throws_ok($$select invitation_sent_at from public.events$$, '42501', null, 'anon cannot read invitation_sent_at');

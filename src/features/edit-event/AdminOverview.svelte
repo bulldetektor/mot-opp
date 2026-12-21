@@ -2,14 +2,17 @@
 	import { resolve } from '$app/paths';
 	import { formatDate } from '#shared/format/oslo-time.ts';
 	import { STATUS_LABELS } from './form-values';
-	import type { AdminEvent } from './types';
+	import type { AdminEventListItem } from './types';
 
 	let {
 		forum,
 		upcoming,
 		past
-	}: { forum: { slug: string; name: string }; upcoming: AdminEvent[]; past: AdminEvent[] } =
-		$props();
+	}: {
+		forum: { slug: string; name: string };
+		upcoming: AdminEventListItem[];
+		past: AdminEventListItem[];
+	} = $props();
 
 	const newHref = $derived(resolve('/admin/[forum]/events/new', { forum: forum.slug }));
 	const button =
@@ -20,7 +23,7 @@
 	<title>Møter i {forum.name} · MøtOpp</title>
 </svelte:head>
 
-{#snippet list(id: string, title: string, events: AdminEvent[], showCount: boolean)}
+{#snippet list(id: string, title: string, events: AdminEventListItem[])}
 	<section aria-labelledby={id} class="space-y-4">
 		<h2 {id} class="font-title text-2xl font-bold">{title}</h2>
 		{#if events.length === 0}
@@ -36,8 +39,19 @@
 						<span class="rounded-card border border-line px-2 py-0.5 text-xs font-semibold">
 							{STATUS_LABELS[event.status]}
 						</span>
-						{#if showCount}
-							<span class="text-sm text-muted" title="Oppmøte">{event.attendeeCount ?? '–'}</span>
+						{#if event.status !== 'draft'}
+							<a
+								href={resolve('/admin/[forum]/events/[id]/attendees', {
+									forum: forum.slug,
+									id: event.id
+								})}
+								class="text-sm text-accent underline"
+								title="Deltakere"
+							>
+								{event.countLabel ?? '–'}<span class="sr-only"> deltakere for {event.title}</span>
+							</a>
+						{:else}
+							<span class="text-sm text-muted" title="Deltakere">–</span>
 						{/if}
 						<a
 							href={resolve('/admin/[forum]/events/[id]', { forum: forum.slug, id: event.id })}
@@ -63,6 +77,6 @@
 		</div>
 	</div>
 
-	{@render list('upcoming-heading', 'Kommende', upcoming, false)}
-	{@render list('past-heading', 'Tidligere', past, true)}
+	{@render list('upcoming-heading', 'Kommende', upcoming)}
+	{@render list('past-heading', 'Tidligere', past)}
 </div>

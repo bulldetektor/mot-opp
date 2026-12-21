@@ -1,6 +1,8 @@
+import { attendeeCount, attendeeCountLabel } from '#features/rsvp';
+import { loadGoingCounts } from '#features/rsvp/server';
 import type { Db } from '#shared/supabase/client.ts';
 import { ADMIN_EVENT_COLUMNS, toAdminEvent } from './admin-event-row';
-import type { AdminEvent } from './types';
+import type { AdminEventListItem } from './types';
 
 /**
  * All meetings of a forum, drafts included (organizers read them through RLS).
@@ -11,7 +13,7 @@ export async function listAdminEvents(
 	db: Db,
 	forumId: string,
 	now: Date
-): Promise<{ upcoming: AdminEvent[]; past: AdminEvent[] }> {
+): Promise<{ upcoming: AdminEventListItem[]; past: AdminEventListItem[] }> {
 	const { data, error } = await db
 		.from('events')
 		.select(ADMIN_EVENT_COLUMNS)
@@ -20,7 +22,31 @@ export async function listAdminEvents(
 	if (error) {
 		throw new Error(`Could not load meetings: ${error.code} ${error.message}`, { cause: error });
 	}
-	const events = data.map(toAdminEvent).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+	const going = await loadGoingCounts(
+		db,
+		data.map((row) => row.id)
+	);
+	const events = data
+		.map(toAdminEvent)
+		.map((e) => ({
+			...e,
+			// A draft has no public count yet.
+			countLabel:
+				e.status === 'draft'
+					? null
+					: attendeeCountLabel(
+							attendeeCount(
+								{
+									manualCount: e.attendeeCount,
+									going: going.get(e.id) ?? 0,
+									cancelled: e.status === 'cancelled',
+									endsAt: e.endsAt
+								},
+								now
+							)
+						)
+		}))
+		.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 	return {
 		upcoming: events.filter((e) => new Date(e.endsAt) >= now),
 		past: events.filter((e) => new Date(e.endsAt) < now).reverse()

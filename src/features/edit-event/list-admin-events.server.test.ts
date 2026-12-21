@@ -83,9 +83,46 @@ describe('listAdminEvents', () => {
 				mapUrl: 'https://example.org/kart',
 				description: { type: 'doc', content: [{ type: 'paragraph' }] },
 				coverPath: 'f1/id-vaar/x.webp',
-				coverAlt: 'Salen'
+				coverAlt: 'Salen',
+				countLabel: 'Oppmøte: 42'
 			}
 		]);
+	});
+
+	it('labels counts from RSVPs, with nothing for a past meeting nobody signed up to', async () => {
+		const rows = [
+			row('uten', '2026-01-01T17:00:00Z', '2026-01-01T19:00:00Z', { status: 'published' }),
+			row('med', '2026-02-01T17:00:00Z', '2026-02-01T19:00:00Z', { status: 'published' })
+		];
+		const { db, rpcs } = fakeDb({
+			query: () => ({ data: rows, error: null }),
+			rpc: () => ({ data: [{ event_id: 'id-med', going: 1 }], error: null })
+		});
+		const { past } = await listAdminEvents(db, 'f1', now);
+		expect(rpcs).toEqual([
+			{ fn: 'event_rsvp_counts', args: { p_event_ids: ['id-uten', 'id-med'] } }
+		]);
+		expect(past.find((e) => e.slug === 'uten')?.countLabel).toBeNull();
+		expect(past.find((e) => e.slug === 'med')?.countLabel).toBe('1 påmeldt');
+	});
+
+	it('counts RSVPs for an upcoming published meeting', async () => {
+		const rows = [
+			row('snart', '2027-02-01T17:00:00Z', '2027-02-01T19:00:00Z', { status: 'published' })
+		];
+		const { db } = fakeDb({
+			query: () => ({ data: rows, error: null }),
+			rpc: () => ({ data: [{ event_id: 'id-snart', going: 3 }], error: null })
+		});
+		const { upcoming } = await listAdminEvents(db, 'f1', now);
+		expect(upcoming[0].countLabel).toBe('3 påmeldte');
+	});
+
+	it('shows no count for a draft', async () => {
+		const rows = [row('utkast', '2027-02-01T17:00:00Z', '2027-02-01T19:00:00Z')];
+		const { db } = fakeDb({ query: () => ({ data: rows, error: null }) });
+		const { upcoming } = await listAdminEvents(db, 'f1', now);
+		expect(upcoming[0].countLabel).toBeNull();
 	});
 
 	it('throws when the query fails', async () => {

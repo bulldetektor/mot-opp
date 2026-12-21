@@ -64,7 +64,7 @@ test.describe('past meetings and turnout', () => {
 		const past = page.getByRole('region', { name: 'Tidligere møter' });
 		const row = past.getByRole('listitem').filter({ hasText: pastTitle });
 		await expect(row).toHaveCount(1);
-		await expect(row.getByText('41 deltakere')).toBeVisible();
+		await expect(row.getByText('Oppmøte: 41')).toBeVisible();
 	});
 
 	test('a start in the future is refused', async () => {
@@ -98,7 +98,7 @@ test.describe('past meetings and turnout', () => {
 		await expect(page.getByRole('status').filter({ hasText: 'Lagret' })).toBeVisible();
 
 		await page.getByRole('link', { name: /localhost.*\/e2e-admin\// }).click();
-		await expect(page.getByText('23 deltakere')).toBeVisible();
+		await expect(page.getByText('Oppmøte: 23')).toBeVisible();
 
 		// Back to a draft, so the meeting does not linger in the public lists.
 		await open(page, editUrl);

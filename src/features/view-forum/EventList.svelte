@@ -41,8 +41,8 @@
 							</span>
 							{#if event.venueName}· {event.venueName}{/if}
 						</p>
-						{#if event.attendeeCount !== null}
-							<p class="text-sm text-muted">{event.attendeeCount} deltakere</p>
+						{#if event.countLabel !== null}
+							<p class="text-sm text-muted">{event.countLabel}</p>
 						{/if}
 					</a>
 				</li>

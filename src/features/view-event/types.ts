@@ -12,7 +12,8 @@ export type EventDetails = {
 	directions: string;
 	mapUrl: string | null;
 	cancelled: boolean;
-	attendeeCount: number | null;
+	historical: boolean;
+	countLabel: string | null;
 	cover: { url: string; alt: string } | null;
 	sequence: number;
 	updatedAt: string;

@@ -97,6 +97,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"rsvps": {
+                  Row: {
+                    "event_id": string,"id": string,"is_anonymous": boolean,"profile_id": string | null,"responded_at": string,"response": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"id"?: string,"is_anonymous"?: boolean,"profile_id"?: string | null,"responded_at"?: string,"response": string
+                  }
+                  Update: {
+                    "event_id"?: string,"id"?: string,"is_anonymous"?: boolean,"profile_id"?: string | null,"responded_at"?: string,"response"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rsvps_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rsvps_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -106,11 +132,29 @@ isOneToOne: false
             "cover_forum_id":
 { Args: { "name": string }; Returns: string
                            },
+"event_attendee_list":
+{ Args: { "p_event_id": string }; Returns: {
+              "company": string,"email": string,"is_anonymous": boolean,"name": string,"responded_at": string
+            }[]
+                           },
+"event_attendees_public":
+{ Args: { "p_event_id": string }; Returns: {
+              "is_anonymous": boolean,"is_self": boolean,"name": string
+            }[]
+                           },
+"event_rsvp_counts":
+{ Args: { "p_event_ids": (string)[] }; Returns: {
+              "event_id": string,"going": number
+            }[]
+                           },
 "follow_forum":
 { Args: { "forum_slug": string,"member_source": string }; Returns: boolean
                            },
 "is_forum_organizer":
 { Args: { "p_forum_id": string }; Returns: boolean
+                           },
+"rsvp":
+{ Args: { "p_anonymous": boolean,"p_event_id": string,"p_going": boolean,"p_name"?: string }; Returns: string
                            },
 "unfollow_forum":
 { Args: { "forum_slug": string }; Returns: boolean

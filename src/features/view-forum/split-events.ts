@@ -1,7 +1,9 @@
+import { attendeeCount, attendeeCountLabel } from '#features/rsvp';
 import type { EventSummary } from './types';
 
 /** The columns this slice reads from public.events. */
 export type EventRow = {
+	id: string;
 	slug: string;
 	title: string;
 	starts_at: string;
@@ -12,7 +14,7 @@ export type EventRow = {
 	manual_attendee_count: number | null;
 };
 
-function toSummary(row: EventRow): EventSummary {
+function toSummary(row: EventRow, going: Map<string, number>, now: Date): EventSummary {
 	return {
 		slug: row.slug,
 		title: row.title,
@@ -20,8 +22,17 @@ function toSummary(row: EventRow): EventSummary {
 		endsAt: row.ends_at,
 		venueName: row.venue_name,
 		cancelled: row.status === 'cancelled',
-		// RSVP fallback arrives in step 6.
-		attendeeCount: row.manual_attendee_count ?? null
+		countLabel: attendeeCountLabel(
+			attendeeCount(
+				{
+					manualCount: row.manual_attendee_count,
+					going: going.get(row.id) ?? 0,
+					cancelled: row.status === 'cancelled',
+					endsAt: row.ends_at
+				},
+				now
+			)
+		)
 	};
 }
 
@@ -30,6 +41,7 @@ function toSummary(row: EventRow): EventSummary {
  */
 export function splitEvents(
 	rows: EventRow[],
+	going: Map<string, number>,
 	now: Date
 ): { upcoming: EventSummary[]; past: EventSummary[] } {
 	const byStart = (a: EventRow, b: EventRow) => a.starts_at.localeCompare(b.starts_at);
@@ -38,5 +50,6 @@ export function splitEvents(
 		.filter((r) => new Date(r.ends_at) < now)
 		.sort(byStart)
 		.reverse();
-	return { upcoming: upcoming.map(toSummary), past: past.map(toSummary) };
+	const summarize = (r: EventRow) => toSummary(r, going, now);
+	return { upcoming: upcoming.map(summarize), past: past.map(summarize) };
 }

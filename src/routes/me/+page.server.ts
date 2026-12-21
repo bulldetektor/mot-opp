@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { followForum, listForumsWithFollowing, unfollowForum } from '#features/follow-forum/server';
+import { listMyRsvps } from '#features/my-rsvps/server';
 import { loadProfile, saveProfile } from '#features/edit-profile/server';
 import { formText } from '#shared/forms/form-text.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -11,11 +12,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// Personal data: never cache, so back/forward after «Logg ut» on a shared computer
 	// cannot show it. Once-guarded: a session refresh may have sent no-store already.
 	locals.setHeadersOnce({ 'cache-control': 'private, no-store' });
-	const [profile, forums] = await Promise.all([
+	const [profile, forums, myRsvps] = await Promise.all([
 		loadProfile(locals.db, locals.user.id),
-		listForumsWithFollowing(locals.db, locals.user.id)
+		listForumsWithFollowing(locals.db, locals.user.id),
+		listMyRsvps(locals.db, locals.user.id, new Date())
 	]);
-	return { profile, forums };
+	return { profile, forums, myRsvps };
 };
 
 export const actions = {

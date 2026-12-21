@@ -8,9 +8,12 @@ export type Result = { data: unknown; error: unknown };
 export type QueryCall = { table: string; ops: { name: string; args: unknown[] }[] };
 export type StorageCall = { bucket: string; method: 'upload' | 'remove'; args: unknown[] };
 
+export type RpcCall = { fn: string; args: unknown };
+
 export type FakeDb = {
 	db: Db;
 	queries: QueryCall[];
+	rpcs: RpcCall[];
 	storage: StorageCall[];
 };
 
@@ -42,11 +45,17 @@ export function fakeDb(
 		query?: (call: QueryCall) => Result;
 		upload?: (path: string) => Result;
 		remove?: (paths: string[]) => Result;
+		rpc?: (fn: string, args: unknown) => Result;
 	} = {}
 ): FakeDb {
 	const queries: QueryCall[] = [];
 	const storage: StorageCall[] = [];
+	const rpcs: RpcCall[] = [];
 	const db = {
+		rpc(fn: string, args: unknown) {
+			rpcs.push({ fn, args });
+			return Promise.resolve(handlers.rpc?.(fn, args) ?? { data: [], error: null });
+		},
 		from(table: string) {
 			const call: QueryCall = { table, ops: [] };
 			queries.push(call);
@@ -67,7 +76,7 @@ export function fakeDb(
 			}
 		}
 	};
-	return { db: db as unknown as Db, queries, storage };
+	return { db: db as unknown as Db, queries, storage, rpcs };
 }
 
 /** The arguments of the first `name` operation in a recorded query, or undefined. */

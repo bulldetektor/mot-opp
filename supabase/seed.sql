@@ -47,6 +47,18 @@ from (values
     date_trunc('day', now()) + interval '10 days 17 hours', interval '2 hours',
     'Testlokalet', '', '', '', '', null,
     '{"type":"doc","content":[]}', 'published', false, null),
+  ('e2e-admin', 'rsvp-mote', 'RSVP-møte',
+    date_trunc('day', now()) + interval '21 days 17 hours', interval '2 hours',
+    'Testlokalet', '', '', '', '', null,
+    '{"type":"doc","content":[]}', 'published', false, null),
+  ('e2e-admin', 'rsvp-me', 'Mitt RSVP-møte',
+    date_trunc('day', now()) + interval '22 days 17 hours', interval '2 hours',
+    'Testlokalet', '', '', '', '', null,
+    '{"type":"doc","content":[]}', 'published', false, null),
+  ('e2e-admin', 'rsvp-tidligere', 'Tidligere RSVP-møte',
+    date_trunc('day', now()) - interval '30 days' + interval '17 hours', interval '2 hours',
+    'Testlokalet', '', '', '', '', null,
+    '{"type":"doc","content":[]}', 'published', false, null),
   ('arkivert', 'gammelt', 'Møte i arkivert forum',
     date_trunc('day', now()) + interval '5 days 17 hours', interval '2 hours',
     '', '', '', '', '', null,
@@ -105,3 +117,32 @@ from (values
 ) as m(forum_slug, profile_id)
 join public.forums f on f.slug = m.forum_slug
 on conflict (forum_id, profile_id) do nothing;
+
+-- RSVP attendees: auth users without sign-in identities (profiles come from the
+-- trigger), going to the RSVP meetings of the e2e-admin forum. Synlig responds first.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+)
+values
+  ('00000000-0000-0000-0000-000000000000', '0e0e0000-0000-4000-8000-000000000011',
+    'authenticated', 'authenticated', 'synlig@e2e-admin.test', '', now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Synlig Deltaker"}', now(), now(),
+    '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '0e0e0000-0000-4000-8000-000000000012',
+    'authenticated', 'authenticated', 'anonym@e2e-admin.test', '', now(),
+    '{"provider":"email","providers":["email"]}', '{"name":"Anonym Deltaker"}', now(), now(),
+    '', '', '', '')
+on conflict (id) do nothing;
+
+insert into public.rsvps (event_id, profile_id, response, is_anonymous, responded_at)
+select e.id, r.profile_id::uuid, 'going', r.is_anonymous, now() - r.age
+from (values
+  ('rsvp-mote', '0e0e0000-0000-4000-8000-000000000011', false, interval '2 hours'),
+  ('rsvp-mote', '0e0e0000-0000-4000-8000-000000000012', true, interval '1 hour'),
+  ('rsvp-tidligere', '0e0e0000-0000-4000-8000-000000000011', false, interval '31 days')
+) as r(event_slug, profile_id, is_anonymous, age)
+join public.events e on e.slug = r.event_slug
+join public.forums f on f.id = e.forum_id and f.slug = 'e2e-admin'
+on conflict (event_id, profile_id) where profile_id is not null do nothing;

@@ -1,3 +1,4 @@
+import { loadGoingCounts } from '#features/rsvp/server';
 import type { Db } from '#shared/supabase/client.ts';
 import { splitEvents } from './split-events';
 import type { ForumPageData } from './types';
@@ -14,7 +15,7 @@ export async function loadForumPage(
 	const { data, error } = await db
 		.from('forums')
 		.select(
-			'slug, name, description, events(slug, title, starts_at, ends_at, venue_name, status, is_historical, manual_attendee_count)'
+			'slug, name, description, events(id, slug, title, starts_at, ends_at, venue_name, status, is_historical, manual_attendee_count)'
 		)
 		.eq('slug', slug)
 		// Organizers can read drafts through RLS; the public page must not show them.
@@ -28,5 +29,10 @@ export async function loadForumPage(
 	if (!data) return null;
 
 	const { events, ...forum } = data;
-	return { forum, ...splitEvents(events ?? [], now) };
+	const rows = events ?? [];
+	const going = await loadGoingCounts(
+		db,
+		rows.map((e) => e.id)
+	);
+	return { forum, ...splitEvents(rows, going, now) };
 }
